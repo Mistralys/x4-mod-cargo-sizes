@@ -54,7 +54,6 @@ class MassAdjustment
     /**
      * Gets the inverse mass ratio (1.0 / massRatio).
      *
-     * This is the same as the legacy getMultiplier() method.
      * Used for calculations where higher mass should reduce a value (e.g., jerk).
      *
      * @return float Inverse mass ratio (<= 1.0)
@@ -95,30 +94,6 @@ class MassAdjustment
     public function getMassIncreasePercent(): float
     {
         return ($this->getMassRatio() - 1.0) * 100.0;
-    }
-
-    /**
-     * The multiplier used to get from the original full load mass to the adjusted full load mass.
-     * Used as base for additional calculations such as acceleration and drag.
-     *
-     * @deprecated Use getMassRatio() for physics-correct calculations (>1.0 when mass increases)
-     *             or getInverseMassRatio() for explicit inverse calculations (<1.0 when mass increases)
-     * @return float Backwards ratio (< 1.0 when mass increases)
-     */
-    public function getMultiplier(): float
-    {
-        return $this->getOriginalFullLoadMass() / $this->getAdjustedFullLoadMass();
-    }
-
-    /**
-     * Formats the multiplier for display.
-     *
-     * @deprecated Use formatMassRatio() instead
-     * @return string Formatted backwards ratio
-     */
-    public function formatMultiplier() : string
-    {
-        return number_format($this->getMultiplier(), 2, '.', '');
     }
 
     /**

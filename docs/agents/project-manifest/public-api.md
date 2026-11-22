@@ -1144,10 +1144,6 @@ public function getMass(): float
 ```
 
 ```php
-public function getMultiplier(): float // Legacy - Returns < 1.0 (DEPRECATED)
-```
-
-```php
 public function getMassRatio(): float // Returns massRatio > 1.0 (physics-correct)
 ```
 
@@ -1168,7 +1164,7 @@ public function getMassIncreasePercent(): float // (massRatio - 1.0) * 100
 ```
 
 ```php
-public function formatMultiplier(): string
+public function formatMassRatio(int $decimals = 2): string
 ```
 
 ```php
