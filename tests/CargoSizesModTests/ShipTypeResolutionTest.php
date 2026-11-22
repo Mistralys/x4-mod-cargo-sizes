@@ -38,7 +38,6 @@ class ShipTypeResolutionTest extends TestCase
     private function resolveShipType(string $macroName): ?string
     {
         $method = $this->reflection->getMethod('resolveShipType');
-        $method->setAccessible(true);
         return $method->invoke($this->extractor, $macroName);
     }
 
