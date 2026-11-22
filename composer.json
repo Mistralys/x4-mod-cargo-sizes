@@ -24,7 +24,7 @@
     ]
   },
   "require": {
-    "mistralys/x4-core": "^1.4.0",
+    "mistralys/x4-core": "^1.4.1",
     "php": ">=8.4",
     "ext-dom": "*"
   },
