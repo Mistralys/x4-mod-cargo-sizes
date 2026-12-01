@@ -92,12 +92,9 @@
 - _Tethys (Mineral)_: 2,100 m3 > **4,200 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **3,440 m3**
 
-### Specialty ship: Astrid (M)
+### Specialty ships
 
 - _Astrid_: 4,300 m3 > **8,600 m3**
-
-### Specialty ship: Hyperion (L)
-
 - _Hyperion_: 7,000 m3 > **14,000 m3**
 
 ### Transport ships L
@@ -259,12 +256,9 @@
 - _Tethys (Mineral)_: 2,100 m3 > **8,400 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **6,880 m3**
 
-### Specialty ship: Astrid (M)
+### Specialty ships
 
 - _Astrid_: 4,300 m3 > **17,200 m3**
-
-### Specialty ship: Hyperion (L)
-
 - _Hyperion_: 7,000 m3 > **28,000 m3**
 
 ### Transport ships L
@@ -426,12 +420,9 @@
 - _Tethys (Mineral)_: 2,100 m3 > **12,600 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **10,320 m3**
 
-### Specialty ship: Astrid (M)
+### Specialty ships
 
 - _Astrid_: 4,300 m3 > **25,800 m3**
-
-### Specialty ship: Hyperion (L)
-
 - _Hyperion_: 7,000 m3 > **42,000 m3**
 
 ### Transport ships L
@@ -593,12 +584,9 @@
 - _Tethys (Mineral)_: 2,100 m3 > **16,800 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **13,760 m3**
 
-### Specialty ship: Astrid (M)
+### Specialty ships
 
 - _Astrid_: 4,300 m3 > **34,400 m3**
-
-### Specialty ship: Hyperion (L)
-
 - _Hyperion_: 7,000 m3 > **56,000 m3**
 
 ### Transport ships L
@@ -760,12 +748,9 @@
 - _Tethys (Mineral)_: 2,100 m3 > **21,000 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **17,200 m3**
 
-### Specialty ship: Astrid (M)
+### Specialty ships
 
 - _Astrid_: 4,300 m3 > **43,000 m3**
-
-### Specialty ship: Hyperion (L)
-
 - _Hyperion_: 7,000 m3 > **70,000 m3**
 
 ### Transport ships L

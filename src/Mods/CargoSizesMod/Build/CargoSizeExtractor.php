@@ -304,8 +304,8 @@ class CargoSizeExtractor
         foreach($this->results as $result)
         {
             if($result->isSpecialty()) {
-                // A named ship, not a role: the heading must not suggest a role.
-                $type = sprintf('Specialty ship: %s (%s)', $result->getTypeLabel(), strtoupper($result->getSize()));
+                // Named ships, not a role: one shared section, regardless of size.
+                $type = self::SPECIALTY_TYPE_LABEL;
             } else {
                 $type = $result->getTypeLabel().' '.strtoupper($result->getSize());
             }

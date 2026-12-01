@@ -215,7 +215,8 @@ class SpecialtyPackagingTest extends TestCase
 
         $categorized = $this->invoke($extractor, 'getResultsCategorized');
 
-        $this->assertArrayHasKey('Specialty ship: Hyperion (L)', $categorized);
+        $this->assertArrayHasKey('Specialty ships', $categorized);
+        $this->assertCount(1, $categorized['Specialty ships']);
         $this->assertArrayHasKey('Transport ships L', $categorized);
     }
 
@@ -226,11 +227,11 @@ class SpecialtyPackagingTest extends TestCase
         $categorized = $this->invoke($extractor, 'getResultsCategorized');
 
         $markdown = (new MarkdownReference(array(2), $categorized))->generate();
-        $this->assertStringContainsString('### Specialty ship: Hyperion (L)', $markdown);
+        $this->assertStringContainsString('### Specialty ships', $markdown);
         $this->assertStringContainsString('- _Hyperion_: 7,000 m3 > **14,000 m3**', $markdown);
 
         $bbcode = (new BBCodeReference(array(2), $categorized))->generate();
-        $this->assertStringContainsString('[size=2][b]Specialty ship: Hyperion (L)[/b][/size]', $bbcode);
+        $this->assertStringContainsString('[size=2][b]Specialty ships[/b][/size]', $bbcode);
         $this->assertStringContainsString('[*] [i]Hyperion[/i]: 7,000 m3 > [b]14,000 m3[/b]', $bbcode);
     }
 

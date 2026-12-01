@@ -19,7 +19,9 @@ If you want more control over the cargo sizes, use the FOMOD installer version a
 
 For example, Transports (S) x2, Transports (M) x4, Mining Ships (L) x10, etc.
 
-[b]Specialty ships:[/b] Individual named ships such as the Hyperion and the Astrid are offered as separate downloads, one per cargo size. They are not part of the category selections, so the ship stays unchanged unless you install its own download. The FOMOD installer offers each of them as its own step, with an "Unchanged" option and one option per cargo size. The All-in-One versions also change these ships. Do not install an All-in-One version together with a specialty download, as both change the same ship.
+[color=#b6d7a8][size=3][b]Specialty ships 🔸[/b][/size][/color]
+
+The Hyperion and the Astrid are offered as separate downloads, because their roles are mixed enough to make them a conscious choice. The FOMOD installer has a separate step for each, so you're free to choose how to extend them (or not).
 
 [color=#b6d7a8][size=3][b]Reference of cargo values 🔸[/b][/size][/color]
 
@@ -52,3 +54,5 @@ The screenshots are AI-generated with [url=https://artflow.ai]Artflow[/url] and 
 [color=#d9ead3][size=3][b]Source code🔸[/b][/size][/color]
 
 The mod's [url=https://github.com/Mistralys/x4-mod-cargo-sizes]sources are available on GitHub[/url]. Pull requests for changes and bug reports are welcome.
+
+[url=https://buymeacoffee.com/aeonoftime][img width=188]https://aeonoftime.com/linked/buy-me-a-tea.png[/img][/url]
