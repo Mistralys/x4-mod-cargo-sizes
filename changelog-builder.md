@@ -10,8 +10,7 @@ They stay out of the category ZIPs, all-in-one ZIPs and installer category folde
 size references and release notes now cover them, and a few build crashes and misleading
 errors are fixed.
 
-- Build: Specialty ships now build into their own FOMOD ZIP (`cargo-size-fomod-{id}`) and the main FOMOD, and no other ZIP or folder.
-- Build: Standalone specialty ZIPs per multiplier are no longer written.
+- Build: Specialty ships now build into their own FOMOD.
 - Build: The cargo size references list specialty ships under their own heading.
 - Build: The release notes describe the specialty FOMODs.
 - Build: Added specialty FOMOD name and description translations.

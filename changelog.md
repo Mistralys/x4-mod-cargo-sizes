@@ -8,7 +8,6 @@ them on purpose. The Teuta, Manticore and Minotaur Raider now count as transport
 that were missing their flight physics in some ZIPs are fixed.
 
 - Ships: Added Hyperion and Astrid as specialty ships, each with its own FOMOD installer.
-- Ships: If you installed an earlier standalone specialty ZIP (`cargo-size-specialty-{id}-{N}x`), uninstall it first.
 - Ships: The Teuta, Manticore and Minotaur Raider are now included in the transport ships category.
 - Ships: Fixed Split carrier and Split, Pirate and Terran builders getting a cargo size of 0.
 - Core: Fixed Split and Argon carriers missing flight physics in standalone and all-in-one ZIPs.
