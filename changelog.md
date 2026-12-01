@@ -1,18 +1,21 @@
 # Cargo Sizes Mod - Changelog
 
-## v3.3.0 - **WIP; UNRELEASED**
-- Ships: Added a standalone ZIP per multiplier for each specialty ship (Hyperion), e.g. `cargo-size-specialty-hyperion-4x`. Specialty ships are no longer part of the category ZIPs, so they only change when their own ZIP is installed.
-- FOMOD: Each specialty ship (Hyperion and Astrid) now has its own installer step with an "Unchanged" option and one option per multiplier. The step counter includes these steps.
-- Ships: Specialty ships are not part of the AIO ZIPs; they must always be installed separately.
-- Core: Added a `specialtyShips` section to `config/ship-types.json` (Hyperion), loaded as `SpecialtyShip` objects with strict validation.
-- Core: Specialty ships are now discovered by exact macro and carried on `ShipResult` (`getSpecialtyID()`, `isSpecialty()`). A configured ship missing from the data set logs a warning; a present but unusable one raises error 178011.
-- Ships: Added the Astrid as a specialty ship with its own ZIP per multiplier and installer step.
-- Ships: The Teuta, Manticore and Minotaur Raider are now part of the transport ships (all sizes and ZIPs that include them); they were previously unchanged.
-- Core: Added a `macroAliases` section to `config/ship-types.json` to send a single ship, by its exact macro name, to a ship type. Checked before the keyword aliases.
-- Core: Ship types and keyword aliases are now defined in the shared `config/ship-types.json`; sizes are a shared constant.
+## v3.3.0 for X4 v9.0 - Specialty Ships
+
+**Specialty ships (Hyperion and Astrid) now come as separate ZIPs with their own installer steps.**
+They are no longer part of the category or all-in-one ZIPs, so they only change when you install
+them on purpose. The Teuta, Manticore and Minotaur Raider now count as transport ships. Carriers
+that were missing their flight physics in some ZIPs are fixed.
+
+- Ships: Added Hyperion and Astrid as specialty ships, with a standalone ZIP per multiplier.
+- Ships: Specialty ships are no longer in the category or all-in-one ZIPs; install them separately.
+- Ships: The Teuta, Manticore and Minotaur Raider are now transport ships instead of unchanged.
+- Core: Fixed Split and Argon carriers missing flight physics in standalone and all-in-one ZIPs.
+- FOMOD: Added an installer step per specialty ship with an "Unchanged" option and each multiplier.
 - GUI: Storage ships are now listed under the Transport type, matching the build output.
-- Core: Fixed garbled dash in the alias macro console message on Windows.
-- Core: Fixed ships sharing a storage macro (e.g. the Split and Argon carriers) missing their flight physics file in the standalone and all-in-one ZIPs.
+- Core: Ship types and aliases now live in a shared config, with overrides for single ships.
+- Core: A specialty ship missing from the game data now logs a warning.
+- Core: Fixed garbled dash in a console message on Windows.
 
 ## v3.2.0 for X4 v9.0 - New Ships
 - Ships: Added Xenon H to miner output group.

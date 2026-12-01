@@ -3,17 +3,22 @@
 This changelog only tracks changes to the mod's build tools,
 not the mod content itself.
 
-## v1.5.0 - **WIP; UNRELEASED**
-- Build: Specialty ships are routed to a standalone ZIP per multiplier (`specialty-{id}-{multiplier}x`) and once into each AIO ZIP, never into category ZIPs or FOMOD category folders.
+## v1.5.0 - Specialty Ships
+
+**The build now produces specialty ships as standalone ZIPs, one per multiplier.**
+They stay out of the category ZIPs, all-in-one ZIPs and installer category folders. The cargo
+size references and release notes now cover them, and a few build crashes and misleading
+errors are fixed.
+
+- Build: Specialty ships now build into a standalone ZIP per multiplier and no other ZIP or folder.
+- Build: The cargo size references list specialty ships under their own heading.
+- Build: The release notes describe the specialty ZIPs.
 - Build: Added generic specialty name and description translations.
-- Build: The cargo size references list specialty ships under their own heading, and the release notes describe the specialty ZIPs.
-- Build: Names and descriptions are now XML-escaped in `content.xml`, and so are the ID and label of the DLC dependencies.
-- Build: Exit codes of all build commands are unified in the new `ExitCodes` class (values unchanged: 0, 1, 2); `CargoSizeBuildTools::EXIT_*` and `BaselineCommandResult::EXIT_*` were removed.
-- Build: Removed a leftover `DEBUG:` line from the build output.
-- Build: A specialty ship without a label now fails the build with its own "no ship label found" reason instead of the misleading XML-alias reason.
-- Build: A `con_storage` connection without a `macro` child is skipped when resolving the cargo macro instead of crashing.
-- Build: The parity check reports entries added to an existing ZIP as `ADDED` instead of `UNEXPECTED`; whole new ZIPs stay `UNEXPECTED`. Both still fail parity, and the verdict reads `PARITY FAIL: <n> differing, <m> missing, <a> added, <k> unexpected`.
-- Build: The build exception handling moved into `CargoSizeBuildTools::executeBuild()`, so the failure path (error displayed, nonzero exit code) is covered by tests.
+- Build: Names, descriptions and DLC dependency details are now XML-escaped in the mod content.
+- Build: Fixed a crash on storage connections without a macro; they are now skipped.
+- Build: A specialty ship without a label now fails with a clear "no ship label found" reason.
+- Build: The parity check reports entries added to an existing ZIP as ADDED; it still fails parity.
+- Build: Removed a leftover debug line from the build output.
 
 ## v1.4.0 - Flight Model
 - Core: Comprehensive physics calculation overhaul.
