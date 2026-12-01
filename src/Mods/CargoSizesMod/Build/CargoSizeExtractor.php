@@ -22,6 +22,7 @@ use Mistralys\X4\Game\X4Game;
 use Mistralys\X4\Mods\CargoSizesMod\Build\BuildConfig;
 use Mistralys\X4\Mods\CargoSizesMod\Build\SpecialtyStorageValidator;
 use Mistralys\X4\Mods\CargoSizesMod\FOMOD\FomodWriter;
+use Mistralys\X4\Mods\CargoSizesMod\FOMOD\SpecialtyFomodWriter;
 use Mistralys\X4\Mods\CargoSizesMod\Output\DiagnosticsLogger;
 use Mistralys\X4\Mods\CargoSizesMod\Output\FlightMechanicsOverrideFile;
 use Mistralys\X4\Mods\CargoSizesMod\References\BBCodeReference;
@@ -245,6 +246,17 @@ class CargoSizeExtractor
             $baseFolder,
             $this->dataFolders
         ))->write();
+
+        // One small installer per specialty ship, each with its own extension folder.
+        foreach(FileCollection::getSpecialtyInstancesByID() as $collections)
+        {
+            (new SpecialtyFomodWriter(
+                $collections,
+                $this->multipliers,
+                $baseFolder,
+                $this->dataFolders
+            ))->write();
+        }
     }
 
     private function cleanUp(FolderInfo $baseFolder) : void
@@ -335,7 +347,7 @@ class CargoSizeExtractor
 
         foreach ($this->results as $result)
         {
-            // Specialty ships are owned by their own standalone ZIP only,
+            // Specialty ships are owned by their own FOMOD installer only,
             // never by a category or AIO ZIP, so that "Unchanged" stays unchanged.
             if($result->isSpecialty()) {
                 $this->writeFilesForSpecialty($baseFolder, $multiplier, $result);
@@ -361,33 +373,14 @@ class CargoSizeExtractor
         Console::nl();
     }
 
-    /**
-     * Builds the ZIP key of a specialty ship's standalone package.
-     */
-    public static function getSpecialtyZipKey(string $specialtyID, int|float $multiplier) : string
-    {
-        return sprintf('specialty-%s-%sx', $specialtyID, $multiplier);
-    }
-
     private function writeFilesForSpecialty(FolderInfo $baseFolder, int|float $multiplier, ShipResult $result) : void
     {
-        $specialty = $result->getSpecialty();
-
-        if($specialty === null) {
+        if($result->getSpecialty() === null) {
             return;
         }
 
-        $typeKey = self::getSpecialtyZipKey($specialty->getID(), $multiplier);
-
-        $placeholders = array($specialty->getLabel(), $multiplier);
-        $this->keyNames[$typeKey] = new Translation(Translation::TYPE_NAME_SPECIALTY, $placeholders);
-        $this->keyDescriptions[$typeKey] = new Translation(Translation::TYPE_DESCR_SPECIALTY, $placeholders);
-
-        if(!isset($this->zips[$typeKey])) {
-            $this->zips[$typeKey] = array();
-        }
-
-        $this->writeShipFiles($typeKey, $baseFolder, $multiplier, $result);
+        // No ZIP key: specialty ships are only packaged by their own FOMOD installer.
+        $this->writeShipFiles(null, $baseFolder, $multiplier, $result);
     }
 
     private function getShipTypeDescription(string $shipType, $multiplier) : Translation
@@ -458,13 +451,13 @@ class CargoSizeExtractor
     }
 
     private function writeShipFiles(
-        string $typeKey,
+        ?string $typeKey,
         FolderInfo $baseFolder,
         int|float $multiplier,
         ShipResult $result
     ) : void
     {
-        $this->registerOverrideFile(
+        $this->registerFiles(
             $typeKey,
             $multiplier,
             new StorageOverrideFile(
@@ -482,23 +475,41 @@ class CargoSizeExtractor
         if ($this->diagnosticsLogger !== null) {
             $flightFile->setDiagnosticsLogger($this->diagnosticsLogger);
         }
-        $this->registerOverrideFile($typeKey, $multiplier, $flightFile);
+        $this->registerFiles($typeKey, $multiplier, $flightFile);
     }
 
-    private function registerOverrideFile(string $typeKey, int|float $multiplier, BaseOverrideFile $file) : void
+    /**
+     * @param string|null $typeKey ZIP key of the category package; null for specialty ships, which have no ZIP.
+     */
+    private function registerFiles(?string $typeKey, int|float $multiplier, BaseOverrideFile $file) : void
+    {
+        if($typeKey !== null) {
+            $this->registerZipFile($typeKey, $file);
+        }
+
+        $this->registerFomodFile($multiplier, $file);
+    }
+
+    /**
+     * Registers a file in its category ZIP and the AIO ZIP (keyed by ID, so exactly once).
+     */
+    private function registerZipFile(string $typeKey, BaseOverrideFile $file) : void
     {
         $this->zips[$typeKey][$file->getID()] = $file;
+        $this->zips[$this->multiplierKey][$file->getID()] = $file;
+    }
 
-        // Specialty ships have their own FOMOD collection (one per ship and
-        // multiplier): they must never end up in a category step folder, and
-        // never in an AIO ZIP - they are always installed separately.
+    /**
+     * Registers a file in its FOMOD collection: a specialty ship's own
+     * collection, or the category collection of the main FOMOD.
+     */
+    private function registerFomodFile(int|float $multiplier, BaseOverrideFile $file) : void
+    {
         $specialty = $file->getSpecialty();
+
         if($specialty !== null) {
             FileCollection::createSpecialty($specialty, $file->getShipSize(), $multiplier)->addFile($file);
         } else {
-            // Add it to the AIO ZIP as well (keyed by ID, so exactly once)
-            $this->zips[$this->multiplierKey][$file->getID()] = $file;
-
             FileCollection::create($file->getShipType(), $file->getShipSize(), $multiplier)->addFile($file);
         }
     }

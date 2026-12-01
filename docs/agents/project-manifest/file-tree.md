@@ -1,6 +1,6 @@
 # Project File Tree
 
-> **Version:** 1.8  
+> **Version:** 1.9  
 > **Last Updated:** December 1, 2026  
 > **Purpose:** Complete directory structure for navigation and file location
 
@@ -73,8 +73,11 @@ CargoSizesMod/
 │   └── Translation.php             # Translation key manager
 │
 ├── FOMOD/                          # FOMOD installer generation
+│   ├── BaseFomodWriter.php         # Abstract FOMOD writer base (ZIP, info, content, images, specialty step)
 │   ├── FileCollection.php          # Groups files by type/size/multiplier or specialty ship
-│   ├── FomodWriter.php             # Main FOMOD generator
+│   ├── FomodIdentity.php           # Readonly per-FOMOD identity (paths, IDs, texts)
+│   ├── FomodWriter.php             # Main FOMOD generator (extends BaseFomodWriter)
+│   ├── SpecialtyFomodWriter.php    # Per-specialty-ship FOMOD generator (extends BaseFomodWriter)
 │   └── StepPluginImage.php         # Installer image manager (category and specialty images)
 │
 ├── Output/                         # Output file generation
@@ -255,7 +258,8 @@ tests/
     ├── ShipTypeResolutionTest.php      # Ship type resolution in the extractor
     ├── SpecialtyExtractionTest.php     # Specialty ship extraction
     ├── SpecialtyFomodTest.php          # Specialty FOMOD steps, collection IDs, numbering, escaping
-    ├── SpecialtyPackagingTest.php      # Specialty routing into standalone ZIPs, not AIO (inspects written archives)
+    ├── SpecialtyFomodZipTest.php       # Structure of each specialty FOMOD ZIP (config, content, files, images, collisions)
+    ├── SpecialtyPackagingTest.php      # Specialty ships absent from every ZIP, present in FOMOD collections (inspects written archives)
     └── SpecialtyStorageSafetyTest.php  # Specialty shared-storage validation
 
 tests/files/ship-types/             # One fixture per ShipTypeConfig failure mode
@@ -327,19 +331,19 @@ See [tech-stack.md](tech-stack.md) for complete dependency list.
 
 | Category | Count | Notes |
 |----------|-------|-------|
-| **Source Files** | 57 | All PHP files in src/ |
+| **Source Files** | 60 | All PHP files in src/ |
 | **Mod Root** | 4 | `CargoSizeException`, `ModInfo`, `ShipTypeConfig`, `SpecialtyShip` (plus `src/functions.php`) |
 | **Build System** | 15 | Main build orchestration (excluding plugins) |
 | **XML Processing** | 14 | XML file wrappers and value objects |
 | **Output Generation** | 12 | Override files, definitions and physics |
 | **References** | 4 | Documentation generators |
-| **FOMOD** | 3 | Installer generation |
+| **FOMOD** | 6 | Installer generation |
 | **Plugins** | 4 | Build plugin system |
 | **Config Files** | 3 | JSON configuration (plus `config/custom-builds/`) |
 | **Documentation** | 4 | Markdown docs in `docs/` (plus this manifest) |
-| **Test Classes** | 18 | PHPUnit test classes in `tests/CargoSizesModTests/` |
+| **Test Classes** | 19 | PHPUnit test classes in `tests/CargoSizesModTests/` |
 
-**Total Source Classes:** 57 PHP files (9 tier-based/adjusted-values files removed in v4.0 refactoring)
+**Total Source Classes:** 60 PHP files (9 tier-based/adjusted-values files removed in v4.0 refactoring)
 
 ---
 
@@ -388,6 +392,7 @@ Mistralys\X4\                       # Global namespace
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.9 | Dec 1, 2026 | Added the FOMOD writer classes and `SpecialtyFomodZipTest.php`; updated the `SpecialtyPackagingTest.php` description and counts. |
 | 1.8 | Dec 1, 2026 | Corrected the ship type quick finder, listed `CargoConnectionResolutionTest.php`, recounted the File Count Summary from the file tree. |
 | 1.7 | Nov 30, 2026 | Added `SpecialtyStorageValidator.php`, its test and fixtures. |
 | 1.6 | Nov 30, 2026 | Added `SpecialtyShip.php`, the specialty ship fixtures and `BuildExitCodeTest.php`. |

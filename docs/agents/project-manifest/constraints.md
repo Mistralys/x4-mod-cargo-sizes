@@ -1,6 +1,6 @@
 # Project Constraints & Rules
 
-> **Version:** 1.13
+> **Version:** 1.14
 > **Last Updated:** December 1, 2026
 > **Purpose:** Non-negotiable rules, conventions, and coding standards
 
@@ -841,7 +841,7 @@ The file `config/build-config.json` contains the following top-level keys:
 
 **RULE:** During extraction, `CargoSizeExtractor::analyzeShipMacro()` matches the exact specialty macro BEFORE broad-role resolution, so a specialty is recognized even when its keyword (e.g. expeditionary) is not a supported role, and an unrelated ship sharing that keyword is not. A specialty result is a `ShipResult` with a non-null `getSpecialtyID()` and ship type `CargoSizeExtractor::SHIP_TYPE_SPECIALTY`; that value MUST NOT be added to `SHIP_TYPES`. Role-only lookups MUST check `ShipResult::isSpecialty()` first.
 
-**RULE:** A configured specialty ship absent from the data set logs a warning and produces no result (no step, no ZIP). A configured ship that is present but unusable (no cargo connection, no cargo macro, its macro is an XML alias, or it has no ship label) throws `CargoSizeException::ERROR_SPECIALTY_SHIP_INCOMPLETE` (178011). Pure alias macros stay skipped, including aliases of a specialty macro.
+**RULE:** A configured specialty ship absent from the data set logs a warning and produces no result (no step, no FOMOD). A configured ship that is present but unusable (no cargo connection, no cargo macro, its macro is an XML alias, or it has no ship label) throws `CargoSizeException::ERROR_SPECIALTY_SHIP_INCOMPLETE` (178011). Pure alias macros stay skipped, including aliases of a specialty macro.
 
 **RULE:** Before `writeFiles()` (which deletes the versioned build folder), `CargoSizeExtractor::extract()` MUST run `SpecialtyStorageValidator` over every discovered ship macro (including unsupported roles) and the storage alias map. A present specialty MUST own its storage exclusively; otherwise `CargoSizeException::ERROR_SPECIALTY_STORAGE_CONFLICT` (178012) is thrown and no output is touched. It fails when the specialty has no `con_storage*` connection, has several (ambiguous), or when another ship macro, a second `con_storage*` connection of another ship, a transitive storage alias, or a storage macro aliasing the specialty storage resolves to the same storage. Patching shared storage and cloning storage are not supported.
 
@@ -1005,6 +1005,7 @@ Before committing new code, verify:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.14 | Dec 1, 2026 | Specialty ships are packaged only as FOMODs (no standalone ZIPs); error registry unchanged (next free code 178015). |
 | 1.13 | Dec 1, 2026 | Documented exact-macro aliases (`macroAliases`) and their precedence. |
 | 1.12 | Dec 1, 2026 | Added the Error Code Registry; replaced the stale test tree with a pointer to `file-tree.md`. |
 | 1.11 | Dec 1, 2026 | Added `SHIP_TYPE_SPECIALTY` to the constant naming examples. |

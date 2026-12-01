@@ -24,14 +24,26 @@ The mod has not been tested with VRO.
 ## Specialty ships
 
 Individual named ships, currently the Hyperion and the Astrid, are not part of the
-category selections (transports, miners and so on). Each has its own
-standalone ZIP per multiplier, for example `cargo-size-specialty-hyperion-4x`
-or `cargo-size-specialty-astrid-4x`.
-If you do not install a specialty ZIP, the ship stays unchanged, whatever
+category selections (transports, miners and so on). Each has its own small
+FOMOD installer, for example `cargo-size-fomod-hyperion` or
+`cargo-size-fomod-astrid`, with one option per multiplier. There is no
+"Unchanged" option there: if you do not want to change the ship, simply do not
+install it. Each one installs into its own extension folder
+(`cargo-size-specialty-hyperion`, `cargo-size-specialty-astrid`), and a newer
+release replaces the older one in place.
+If you do not install a specialty installer, the ship stays unchanged, whatever
 multipliers you picked for the categories.
 
-The FOMOD installer shows one extra step per specialty ship, with an
-"Unchanged" option and one option per multiplier.
+The main FOMOD installer shows the same extra step per specialty ship, so you
+can also choose them there.
+
+**Warning:** Do not select the same ship in both the main FOMOD installer and
+its specialty FOMOD installer. Both would install the same files, and the
+result depends on the install order. Pick one of the two.
+
+**Upgrading:** Earlier unreleased builds offered standalone specialty ZIPs
+named `cargo-size-specialty-{id}-{N}x`. If you installed one of them, uninstall
+that extension first.
 
 The All-in-One (AIO) ZIPs do not include the specialty ships. They must always
 be installed separately, and can be combined with an AIO ZIP.

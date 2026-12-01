@@ -21,7 +21,7 @@ For example, Transports (S) x2, Transports (M) x4, Mining Ships (L) x10, etc.
 
 [color=#b6d7a8][size=3][b]Specialty ships 🔸[/b][/size][/color]
 
-The Hyperion and the Astrid are offered as separate downloads, because their roles are mixed enough to make them a conscious choice. The FOMOD installer has a separate step for each, so you're free to choose how to extend them (or not).
+The Hyperion and the Astrid are offered as separate small FOMOD installers, because their roles are mixed enough to make them a conscious choice. The main FOMOD installer has a separate step for each as well, so you're free to choose how to extend them (or not). Use either the main installer or the specialty installer for a ship, not both.
 
 [color=#b6d7a8][size=3][b]Reference of cargo values 🔸[/b][/size][/color]
 

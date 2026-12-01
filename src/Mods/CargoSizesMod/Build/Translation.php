@@ -20,8 +20,8 @@ class Translation
     public const string TYPE_DESCR_AUXILIARY = 'descr-auxiliary';
     public const string TYPE_NAME_CARRIER = 'name-carrier';
     public const string TYPE_DESCR_CARRIER = 'descr-carrier';
-    public const string TYPE_NAME_SPECIALTY = 'name-specialty';
-    public const string TYPE_DESCR_SPECIALTY = 'descr-specialty';
+    public const string TYPE_NAME_SPECIALTY_FOMOD = 'name-specialty-fomod';
+    public const string TYPE_DESCR_SPECIALTY_FOMOD = 'descr-specialty-fomod';
     public const string TYPE_NAME_FOMOD = 'name-fomod';
     public const string TYPE_DESCR_FOMOD = 'descr-fomod';
 

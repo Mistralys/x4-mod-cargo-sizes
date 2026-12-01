@@ -1,7 +1,7 @@
 <?php
 /**
- * Tests the routing of specialty ships into standalone ZIPs (and out of
- * AIO ZIPs), inspecting the archives that are actually written.
+ * Tests the routing of specialty ships out of all ZIPs (category and
+ * AIO) and into their own FOMOD collections, inspecting the archives that are actually written.
  *
  * @package X4 Cargo Sizes Mod
  * @subpackage Tests
@@ -13,13 +13,11 @@ namespace CargoSizesModTests;
 
 use AppUtils\FileHelper\FolderInfo;
 use AppUtils\ZIPHelper;
-use DOMDocument;
 use Misc\Mods\CargoSizesMod\FOMOD\FileCollection;
 use Mistralys\X4\ExtractedData\DataFolder;
 use Mistralys\X4\ExtractedData\DataFolders;
 use Mistralys\X4\Mods\CargoSizesMod\Build\BuildConfig;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeExtractor;
-use Mistralys\X4\Mods\CargoSizesMod\ContentXMLRenderer;
 use Mistralys\X4\Mods\CargoSizesMod\ModInfo;
 use Mistralys\X4\Mods\CargoSizesMod\References\BBCodeReference;
 use Mistralys\X4\Mods\CargoSizesMod\References\MarkdownReference;
@@ -27,7 +25,6 @@ use Mistralys\X4\Mods\CargoSizesMod\References\ReleaseNotesGenerator;
 use Mistralys\X4\Mods\CargoSizesMod\ShipResult;
 use Mistralys\X4\Mods\CargoSizesMod\ShipTypeConfig;
 use Mistralys\X4\Mods\CargoSizesMod\ShipXMLFile;
-use Mistralys\X4\Mods\CargoSizesMod\Translation;
 use Mistralys\X4\Mods\CargoSizesMod\XML\CargoXMLFile;
 use Mistralys\X4\Mods\CargoSizesMod\XML\ShipXML\EmptyAccelerationFactors;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -68,87 +65,17 @@ class SpecialtyPackagingTest extends TestCase
         @rmdir($this->tempFolder);
     }
 
-    public function testEverySpecialtyHasOneStandaloneZipPerMultiplier(): void
+    public function testNoStandaloneSpecialtyZipIsWritten(): void
     {
         $zips = $this->build(array(2, 4, 1.5), array($this->createHyperion(), $this->createTransport()));
 
-        foreach(array(2, 4, 1.5) as $multiplier)
-        {
-            $key = 'specialty-hyperion-'.$multiplier.'x';
-            $root = 'cargo-size-'.$key;
-
-            $this->assertArrayHasKey($key, $zips);
-
-            $entries = $this->listEntries($zips[$key]);
-
-            $this->assertContains($root.'/_readme.txt', $entries);
-            $this->assertContains($root.'/content.xml', $entries);
-            $this->assertContains($root.'/'.self::HYPERION_CARGO_PATH, $entries);
-            $this->assertContains($root.'/'.self::HYPERION_SHIP_PATH, $entries);
-            $this->assertCount(4, $entries, 'Only the ship\'s own storage and flight files are allowed.');
+        foreach(array_keys($zips) as $key) {
+            $this->assertStringStartsNotWith('specialty-', (string)$key);
         }
 
-        $this->assertNotSame($zips['specialty-hyperion-2x'], $zips['specialty-hyperion-4x']);
-    }
-
-    public function testSpecialtyContentXMLIsValidAndResolvesTemplates(): void
-    {
-        $zips = $this->build(array(2), array($this->createHyperion()));
-
-        $xml = $this->readEntry($zips['specialty-hyperion-2x'], 'cargo-size-specialty-hyperion-2x/content.xml');
-
-        $dom = new DOMDocument();
-        $this->assertTrue($dom->loadXML($xml), 'content.xml must be well-formed.');
-
-        $content = $dom->documentElement;
-        $this->assertSame('cargo-size-specialty-hyperion-2x', $content->getAttribute('id'));
-        $this->assertSame('Cargo Sizes x 2 - Hyperion', $content->getAttribute('name'));
-        $this->assertSame('Increases the cargo size of the Hyperion by x 2', $content->getAttribute('description'));
-        $this->assertSame('91', $content->getAttribute('priority'));
-
-        $dependencies = $dom->getElementsByTagName('dependency');
-        $this->assertSame(1, $dependencies->length);
-        $this->assertSame('true', $dependencies->item(0)->getAttribute('optional'));
-        $this->assertSame('ego_dlc_test', $dependencies->item(0)->getAttribute('id'));
-        $this->assertSame('Test DLC', $dependencies->item(0)->getAttribute('name'));
-    }
-
-    public function testContentXMLEscapesSpecialCharactersInLabels(): void
-    {
-        $label = 'Ship "A" & <B>';
-
-        $xml = (new ContentXMLRenderer(
-            'test-id',
-            new Translation(Translation::TYPE_NAME_SPECIALTY, array($label, 2)),
-            new Translation(Translation::TYPE_DESCR_SPECIALTY, array($label, 2)),
-            $this->createDataFolders()
-        ))->render();
-
-        $dom = new DOMDocument();
-        $this->assertTrue($dom->loadXML($xml));
-        $this->assertSame('Cargo Sizes x 2 - '.$label, $dom->documentElement->getAttribute('name'));
-    }
-
-    public function testCargoAndFractionalMultipliersUseTheExistingCeiling(): void
-    {
-        $zips = $this->build(array(2, 4, 1.5), array($this->createHyperion()));
-
-        $storage = fn(string $key) : string => $this->readEntry(
-            $zips[$key],
-            'cargo-size-'.$key.'/'.self::HYPERION_CARGO_PATH
-        );
-
-        $this->assertStringContainsString('14000', $storage('specialty-hyperion-2x'));
-        $this->assertStringContainsString('28000', $storage('specialty-hyperion-4x'));
-        $this->assertStringContainsString('10500', $storage('specialty-hyperion-1.5x'));
-
-        $this->assertSame(10502, $this->createHyperion(7001)->calculateCargoValue(1.5));
-
-        $flight = $this->readEntry(
-            $zips['specialty-hyperion-2x'],
-            'cargo-size-specialty-hyperion-2x/'.self::HYPERION_SHIP_PATH
-        );
-        $this->assertStringContainsString('accfactors', $flight);
+        // The specialty ship is still collected for its own FOMOD installer.
+        $this->assertCount(3, FileCollection::getSpecialtyInstances());
+        $this->assertArrayHasKey('hyperion', FileCollection::getSpecialtyInstancesByID());
     }
 
     public function testAioExcludesSpecialtyAndCategoriesDoNot(): void
@@ -205,7 +132,11 @@ class SpecialtyPackagingTest extends TestCase
             $this->listEntries($withSpecialty['transport-2x'])
         );
 
-        $this->assertArrayNotHasKey('specialty-hyperion-2x', $without);
+        $this->assertSame(array_keys($without), array_keys($withSpecialty));
+
+        foreach(array_keys($withSpecialty) as $key) {
+            $this->assertStringStartsNotWith('specialty-', (string)$key);
+        }
     }
 
     public function testReferencesShowSpecialtyHeading(): void
@@ -235,15 +166,18 @@ class SpecialtyPackagingTest extends TestCase
         $this->assertStringContainsString('[*] [i]Hyperion[/i]: 7,000 m3 > [b]14,000 m3[/b]', $bbcode);
     }
 
-    public function testReleaseNotesFooterDescribesSpecialtyZips(): void
+    public function testReleaseNotesFooterDescribesSpecialtyFomods(): void
     {
         $with = $this->formatFooter(array($this->createHyperion(), $this->createTransport()));
 
-        $this->assertStringContainsString('Specialty ZIPs', $with);
+        $this->assertStringContainsString('Specialty FOMODs', $with);
         $this->assertStringContainsString('Hyperion', $with);
         $this->assertStringContainsString('AIO', $with);
+        $this->assertStringContainsString('except the specialty ships', $with);
+        $this->assertStringNotContainsString('Specialty ZIPs', $with);
+        $this->assertStringNotContainsString('Standalone ZIP per multiplier', $with);
 
-        $this->assertStringNotContainsString('Specialty ZIPs', $this->formatFooter(array($this->createTransport())));
+        $this->assertStringNotContainsString('Specialty FOMODs', $this->formatFooter(array($this->createTransport())));
     }
 
     // region: Helpers
@@ -397,19 +331,6 @@ class SpecialtyPackagingTest extends TestCase
         sort($entries);
 
         return $entries;
-    }
-
-    private function readEntry(string $zipPath, string $entry): string
-    {
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($zipPath) === true);
-
-        $content = $zip->getFromName($entry);
-        $zip->close();
-
-        $this->assertIsString($content, 'Missing ZIP entry: '.$entry);
-
-        return $content;
     }
 
     /**

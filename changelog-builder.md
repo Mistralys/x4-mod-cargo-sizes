@@ -5,15 +5,16 @@ not the mod content itself.
 
 ## v1.5.0 - Specialty Ships
 
-**The build now produces specialty ships as standalone ZIPs, one per multiplier.**
+**The build now produces one small FOMOD installer per specialty ship.**
 They stay out of the category ZIPs, all-in-one ZIPs and installer category folders. The cargo
 size references and release notes now cover them, and a few build crashes and misleading
 errors are fixed.
 
-- Build: Specialty ships now build into a standalone ZIP per multiplier and no other ZIP or folder.
+- Build: Specialty ships now build into their own FOMOD ZIP (`cargo-size-fomod-{id}`) and the main FOMOD, and no other ZIP or folder.
+- Build: Standalone specialty ZIPs per multiplier are no longer written.
 - Build: The cargo size references list specialty ships under their own heading.
-- Build: The release notes describe the specialty ZIPs.
-- Build: Added generic specialty name and description translations.
+- Build: The release notes describe the specialty FOMODs.
+- Build: Added specialty FOMOD name and description translations.
 - Build: Names, descriptions and DLC dependency details are now XML-escaped in the mod content.
 - Build: Fixed a crash on storage connections without a macro; they are now skipped.
 - Build: A specialty ship without a label now fails with a clear "no ship label found" reason.

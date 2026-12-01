@@ -24,10 +24,10 @@
     "de_DE": "Erweitert die Frachtgröße von Bergbauschiffen um x %s",
     "fr_FR": "Augmente la taille de la cargaison des vaisseaux mineurs par x %s"
   },
-  "descr-specialty": {
-    "en_EN": "Increases the cargo size of the %1$s by x %2$s",
-    "de_DE": "Erweitert die Frachtgröße von %1$s um x %2$s",
-    "fr_FR": "Augmente la taille de la cargaison de %1$s par x %2$s"
+  "descr-specialty-fomod": {
+    "en_EN": "Increases the cargo size of the %1$s.",
+    "de_DE": "Erweitert die Frachtgröße von %1$s.",
+    "fr_FR": "Augmente la taille de la cargaison de %1$s."
   },
   "descr-transport": {
     "en_EN": "Increases the cargo size of transport ships x %s",
@@ -59,10 +59,10 @@
     "de_DE": "Frachtgrößen x %s - Bergbau",
     "fr_FR": "Taille de cargaison x %s - Minage"
   },
-  "name-specialty": {
-    "en_EN": "Cargo Sizes x %2$s - %1$s",
-    "de_DE": "Frachtgrößen x %2$s - %1$s",
-    "fr_FR": "Taille de cargaison x %2$s - %1$s"
+  "name-specialty-fomod": {
+    "en_EN": "Cargo Sizes - %1$s",
+    "de_DE": "Frachtgrößen - %1$s",
+    "fr_FR": "Taille de cargaison - %1$s"
   },
   "name-transport": {
     "en_EN": "Cargo Sizes x %s - Transports",

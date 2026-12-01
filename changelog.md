@@ -2,16 +2,17 @@
 
 ## v3.3.0 for X4 v9.0 - Specialty Ships
 
-**Specialty ships (Hyperion and Astrid) now come as separate ZIPs with their own installer steps.**
+**Specialty ships (Hyperion and Astrid) now come as separate small FOMOD installers, and as steps in the main installer.**
 They are no longer part of the category or all-in-one ZIPs, so they only change when you install
 them on purpose. The Teuta, Manticore and Minotaur Raider now count as transport ships. Carriers
 that were missing their flight physics in some ZIPs are fixed.
 
-- Ships: Added Hyperion and Astrid as specialty ships, as separate downloads.
+- Ships: Added Hyperion and Astrid as specialty ships, each with its own FOMOD installer.
+- Ships: If you installed an earlier standalone specialty ZIP (`cargo-size-specialty-{id}-{N}x`), uninstall it first.
 - Ships: The Teuta, Manticore and Minotaur Raider are now included in the transport ships category.
 - Ships: Fixed Split carrier and Split, Pirate and Terran builders getting a cargo size of 0.
 - Core: Fixed Split and Argon carriers missing flight physics in standalone and all-in-one ZIPs.
-- FOMOD: Added an installer step per specialty ship with an "Unchanged" option and each multiplier.
+- FOMOD: Added an installer step per specialty ship with an "Unchanged" option and each multiplier in the main installer. The individual ship installers offer the multipliers only.
 - GUI: Storage ships are now listed under the Transport type, matching the build output.
 - Core: Ship types and aliases now live in a shared config, with overrides for single ships.
 - Core: A specialty ship missing from the game data now logs a warning.

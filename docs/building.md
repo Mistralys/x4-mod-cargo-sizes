@@ -209,11 +209,12 @@ See the [GUI README](../gui/README.md) for setup, usage and troubleshooting.
 
 Refactors that must not change the mod output can be verified with `composer build:baseline` (before the change) and `composer build:parity` (after a `composer build`). The workflow is documented for agents in [AGENTS.md](../AGENTS.md) under "Output-parity check for refactors".
 
-Against a baseline taken **after** the specialty feature, a refactor must report `PARITY PASS`. Against the pre-specialty baseline (`work/baseline-ship-types`), the result is expected to fail. The categories below were observed in a real run, and each entry says what causes it.
+Against a baseline taken **after** the specialty FOMOD installers, a refactor must report `PARITY PASS`. Against the previous baseline with standalone specialty ZIPs, the result is expected to fail with `PARITY FAIL: 0 differing, 10 missing, 0 added, 2 unexpected`. Against the pre-specialty baseline (`work/baseline-ship-types`), the result is expected to fail as well. The categories below were observed in a real run, and each entry says what causes it.
 
 Caused by the specialty ships:
 
-- `UNEXPECTED`: the standalone specialty ZIPs (`cargo-size-specialty-hyperion-{2,4,6,8,10}x_v3.3.0.zip`). They are whole ZIPs that do not exist in the baseline.
+- `UNEXPECTED`: the specialty FOMOD ZIPs (`cargo-size-fomod-hyperion-v3.3.0.zip`, `cargo-size-fomod-astrid-v3.3.0.zip`). They are whole ZIPs that do not exist in an older baseline.
+- `MISSING` (against the baseline with standalone specialty ZIPs only): the ten `cargo-size-specialty-{id}-{N}x_v3.3.0.zip` ZIPs, which are no longer written by design.
 - `ADDED`: new entries inside ZIPs the baseline already has. The comparator reports entries that exist only in the new build this way, and these additions are intentional:
   - In the FOMOD ZIP: the `specialty-hyperion_x*` folders (with `extensions/ego_dlc_mini_01/...` macro entries) and the `fomod/images/specialty-hyperion*.jpg` files.
 - `MISSING`: none expected. Anything reported here is a regression.
@@ -236,6 +237,15 @@ after the ship and offers an exclusive choice between a recommended
 multiplier, which installs only that ship's storage and flight files. The
 `(n/total)` step counter covers the category and specialty steps together.
 
+Specialty ships have no standalone ZIP per multiplier; the installers below are their only separate package. Each specialty ship additionally gets its own small FOMOD ZIP,
+`cargo-size-fomod-{id}-v{version}.zip`, written to the normal build folder
+by `SpecialtyFomodWriter`. It has a single step with an exclusive choice
+between the multiplier options only: there is no `Unchanged` option, because
+not installing the FOMOD already leaves the ship unchanged. It installs into its own extension folder
+`cargo-size-specialty-{id}`. The extension folder and the content ID in its
+`content.xml` carry no version, so a newer release replaces the older one in
+place. A new `specialtyShips` entry yields its own installer without code changes.
+
 Because a specialty ship is owned exclusively by its own step, choosing
 `Unchanged` is independent of the category selections, and no combination of
 selections writes the same file twice.
@@ -243,10 +253,10 @@ selections writes the same file twice.
 #### Specialty step images
 
 Each option of a specialty step can show an installer image. Images live in
-`docs/fomod/` next to the category images and are shipped in the FOMOD as
-`fomod/images/...`:
+`docs/fomod/` next to the category images and are shipped as
+`fomod/images/...` in both the main FOMOD and the ship's own FOMOD:
 
-- `specialty-{id}.jpg` for the `Unchanged` option
+- `specialty-{id}.jpg` for the `Unchanged` option (main FOMOD only)
 - `specialty-{id}-x{multiplier}.jpg` for each multiplier option, for example
   `specialty-hyperion-x4.jpg`
 

@@ -1,6 +1,6 @@
 # Data Flows & Interactions
 
-> **Version:** 2.0  
+> **Version:** 2.1  
 > **Last Updated:** December 1, 2026  
 > **Purpose:** Describes how data flows through the system from input to output
 
@@ -389,10 +389,17 @@ Write to:
 **Specialty steps:** after all type/size steps, `FomodWriter` adds one `SelectExactlyOne` step
 per present specialty ship (`FileCollection::createSpecialty()` / `getSpecialtyInstances()`),
 named after the ship. It offers a recommended no-file `Unchanged` option ("Do not change this
-ship.") plus one option per configured multiplier that installs only that ship's storage and
+ship.") in the main FOMOD (`generateSpecialtyStep(..., withUnchangedOption: true)`; the ship's own
+`SpecialtyFomodWriter` FOMOD passes `false` and offers the multiplier options only), plus one option per configured multiplier that installs only that ship's storage and
 flight files from the folder `specialty-{id}_x{multiplier}`. The `(n/total)` counter covers
 category and specialty steps together, and dynamic labels and descriptions are XML-escaped.
 The installer therefore has one step per type-and-size, plus one step per specialty.
+
+**Specialty FOMODs:** after the main FOMOD, one `SpecialtyFomodWriter` per present specialty
+(`FileCollection::getSpecialtyInstancesByID()`) writes `cargo-size-fomod-{id}-v{version}.zip`:
+a single `SelectExactlyOne` step (no counter) installing `specialty-{id}_x{N}` into the
+unversioned extension folder `cargo-size-specialty-{id}`, with its own `content.xml`, `info.xml`
+and `fomod/images/specialty-{id}*.jpg`.
 
 **Result:** Complete FOMOD installer package that allows users to selectively install specific ship types and multipliers.
 
@@ -513,23 +520,15 @@ Add to ZIP:
               └── units/size_*/macros/*.xml
 ```
 
-**Specialty ZIPs:**
+**Specialty ships have no standalone ZIP.** `writeZIPFiles()` never sees them: `writeShipFiles()`
+receives no ZIP key for a specialty, so only `registerFomodFile()` runs (the ZIP route is
+`registerZipFile()`, used by category ships only).
 
-```
-For each present specialty ship and each multiplier:
-  build/vX-X-X-for-vX-X/cargo-size-specialty-{id}-{multiplier}x_vX.X.X.zip
-    ↓
-Add to ZIP (root folder cargo-size-specialty-{id}-{multiplier}x/):
-  • _readme.txt, content.xml (name/description from the generic
-    name-specialty / descr-specialty templates, optional XML-escaped DLC dependencies)
-  • the ship's own storage and flight override files only
-```
-
-A specialty has exactly one owner: its standalone ZIP. It is never written to a
-category ZIP or a category FOMOD collection (in the FOMOD it has its own specialty
-collection and install step), so choosing "Unchanged" for it is
-independent of the category selections. AIO ZIPs never contain it either, so a
-specialty ZIP can be combined with an AIO ZIP. Routing happens in `CargoSizeExtractor::registerOverrideFile()`.
+A specialty ship is written to FOMOD packages only: its own specialty collection feeds the main
+FOMOD's specialty step and its own `cargo-size-fomod-{id}-v{version}.zip` (see "Specialty FOMODs"
+in Step 8). It is never written to a category ZIP, a category FOMOD collection or an AIO ZIP, so choosing
+"Unchanged" for it is independent of the category selections. The specialty FOMOD and the main FOMOD
+install overlapping files for the same ship; the player guide warns against selecting both.
 
 **FOMOD ZIP:**
 
@@ -928,6 +927,7 @@ All flight mechanics files regenerated with new acceleration values
 | Version | Date | Changes |
 |---------|------|---------|
 | 2.0 | Dec 1, 2026 | Step 4 role resolution checks exact macro aliases before keyword aliases. |
+| 2.1 | Dec 1, 2026 | Step 10: specialty ships no longer have standalone ZIPs; routing via `registerZipFile()`/`registerFomodFile()`. |
 | 1.9 | Dec 1, 2026 | Reordered this history; documented the unified build exit codes and the testable build exception path. |
 | 1.8 | Nov 30, 2026 | Documented specialty storage exclusivity validation before `writeFiles()` |
 | 1.7 | Nov 30, 2026 | Step 4 documents specialty ship matching before role resolution |

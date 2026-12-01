@@ -12,7 +12,7 @@ This mod for X4: Foundations increases the cargo size of transports, mining ship
 
 - Choose from cargo multipliers of x2, x4, x6, x8 or x10.
 - Mix and match with the FOMOD installer, for example L-sized transports at x10 and M-sized miners at x2.
-- Boost single named ships on their own: the Hyperion and the Astrid have their own ZIPs per multiplier and are not part of the category ZIPs, so they only change when you install their ZIP. The All-in-One ZIPs do not include them.
+- Boost single named ships on their own: the Hyperion and the Astrid have their own small FOMOD installers and are not part of the category ZIPs, so they only change when you install their installer (or pick them in the main FOMOD). The All-in-One ZIPs do not include them.
 - Preview the effect before choosing: each installer option shows a real example ship with its vanilla and adjusted cargo values.
 - Applies to NPC and player ships, both new and existing.
 - Flight characteristics are adjusted to compensate for the added cargo mass.

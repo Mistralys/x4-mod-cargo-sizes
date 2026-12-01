@@ -1,6 +1,6 @@
 # Public API Reference
 
-> **Version:** 1.14
+> **Version:** 1.16
 > **Last Updated:** December 1, 2026
 > **Purpose:** Complete public API signatures (NO implementations)
 
@@ -437,6 +437,8 @@ public function extract(array $multipliers): void
 ```php
 public static function getShipTypesPretty(): array // Returns string[]
 ```
+
+**Packaging:** Category ships are registered in their category and AIO ZIPs (`registerZipFile()`) and in the main FOMOD collections (`registerFomodFile()`). Specialty ships are registered only with `registerFomodFile()`; `writeFomodFiles()` then writes one `SpecialtyFomodWriter` per bucket of `FileCollection::getSpecialtyInstancesByID()`. There is no standalone specialty ZIP.
 
 ---
 
@@ -1576,6 +1578,12 @@ public static function getSpecialtyInstances(): array // Returns the specialty F
 ```
 
 ```php
+public static function getSpecialtyInstancesByID(): array // Returns array<string,FileCollection[]>: specialty collections grouped by specialty ID, never an empty bucket
+```
+
+> `getOutputFolderName()` was removed: the install destination is now owned by the FOMOD writer (`BaseFomodWriter::getExtensionFolderName()`).
+
+```php
 public static function createSpecialty(SpecialtyShip $specialty, string $size, float|int $multiplier): self // IDs use "_" for the decimal point, so 1.5 and 15 never collide
 ```
 
@@ -1637,15 +1645,17 @@ public function getMultiplier(): int|float
 
 ---
 
-### FomodWriter
+### BaseFomodWriter
 
 **Namespace:** `Mistralys\X4\Mods\CargoSizesMod\FOMOD`  
-**File:** [src/Mods/CargoSizesMod/FOMOD/FomodWriter.php](../../../src/Mods/CargoSizesMod/FOMOD/FomodWriter.php)
+**File:** [src/Mods/CargoSizesMod/FOMOD/BaseFomodWriter.php](../../../src/Mods/CargoSizesMod/FOMOD/BaseFomodWriter.php)
+
+Abstract base of the FOMOD writers: owns the ZIP, images, info/content/ModuleConfig generation and the shared specialty install step. Subclasses implement two hooks.
 
 #### Public Methods
 
 ```php
-public function __construct(array $multipliers, FolderInfo $outputFolder, DataFolders $dataFolders)
+public function __construct(array $multipliers, DataFolders $dataFolders, FomodIdentity $identity)
 ```
 
 ```php
@@ -1653,12 +1663,87 @@ public function write(): void
 ```
 
 ```php
-public function getName(): Translation
+public function getIdentity(): FomodIdentity
 ```
 
 ```php
-public function getDescription(): Translation
+public function getExtensionFolderName(): string // The identity's extension folder; the install destination of all options
 ```
+
+```php
+public function getName(): Translation // Identity content name
+```
+
+```php
+public function getDescription(): Translation // Identity content description
+```
+
+#### Abstract Hooks (protected)
+
+```php
+abstract protected function getCollectionsToWrite(): array // FileCollection[]
+```
+
+```php
+abstract protected function generateConfigSteps(): string
+```
+
+---
+
+### FomodIdentity
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\FOMOD`  
+**File:** [src/Mods/CargoSizesMod/FOMOD/FomodIdentity.php](../../../src/Mods/CargoSizesMod/FOMOD/FomodIdentity.php)
+
+Final readonly value object with the constant per-FOMOD values.
+
+```php
+public function __construct(
+    public string $zipPath,
+    public string $extensionFolderName,
+    public string $contentID,
+    public Translation $contentName,
+    public Translation $contentDescription,
+    public string $infoName,
+    public string $infoDescription,
+    public string $moduleName
+)
+```
+
+---
+
+### FomodWriter
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\FOMOD`  
+**File:** [src/Mods/CargoSizesMod/FOMOD/FomodWriter.php](../../../src/Mods/CargoSizesMod/FOMOD/FomodWriter.php)
+
+Extends `BaseFomodWriter`. Writes the main FOMOD (`cargo-size-fomod`) with all category and specialty steps. Public API unchanged.
+
+#### Public Methods
+
+```php
+public function __construct(array $multipliers, FolderInfo $outputFolder, DataFolders $dataFolders)
+```
+
+`write()`, `getName()`, `getDescription()` and `getExtensionFolderName()` are inherited.
+
+---
+
+### SpecialtyFomodWriter
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\FOMOD`  
+**File:** [src/Mods/CargoSizesMod/FOMOD/SpecialtyFomodWriter.php](../../../src/Mods/CargoSizesMod/FOMOD/SpecialtyFomodWriter.php)
+
+Extends `BaseFomodWriter`. Writes the FOMOD ZIP of one specialty ship (`cargo-size-fomod-{id}-v{version}.zip`): a single `SelectExactlyOne` step (named after the ship, without an "(n/total)" counter) installing into the unversioned extension folder and content ID `cargo-size-specialty-{id}`. The collection list passed in is non-empty by construction (see `FileCollection::getSpecialtyInstancesByID()`).
+
+#### Public Methods
+
+```php
+public function __construct(array $collections, array $multipliers, FolderInfo $outputFolder, DataFolders $dataFolders)
+public static function getExtensionFolderFor(string $specialtyID): string
+```
+
+`write()`, `getIdentity()`, `getName()`, `getDescription()` and `getExtensionFolderName()` are inherited.
 
 ---
 
@@ -1796,6 +1881,8 @@ public function generate(): void
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.16 | Dec 1, 2026 | `CargoSizeExtractor` no longer builds standalone specialty ZIP keys and writes one `SpecialtyFomodWriter` ZIP per specialty (private `registerZipFile()`/`registerFomodFile()` replace the combined registration); removed the generic per-multiplier specialty name and description translation constants. |
+| 1.15 | Dec 1, 2026 | Added `BaseFomodWriter` and `FomodIdentity`; `FomodWriter` now extends the base; removed `FileCollection::getOutputFolderName()`, added `FileCollection::getSpecialtyInstancesByID()`; added `Translation::TYPE_NAME_SPECIALTY_FOMOD`/`TYPE_DESCR_SPECIALTY_FOMOD`. Added `SpecialtyFomodWriter`. |
 | 1.14 | Dec 1, 2026 | Documented the `ContentXMLRenderer` escaping convention and the `ExitCodes` class; corrected the namespaces of `CargoSizeExtractor`, `Console`, `ContentXMLRenderer`, `ShipResult` and `Translation`; recorded that `CargoSizeBuildTools::executeBuild()` was added on Dec 1, 2026 (specialty rework-1). |
 | 1.13 | Dec 1, 2026 | Documented `SHIP_TYPE_SPECIALTY`, `SPECIALTY_TYPE_LABEL` and the `FileCollection` ID versus folder-name schemes. |
 | 1.12 | Nov 30, 2026 | Added `SpecialtyStorageValidator`, `ShipXMLFile::getStorageMacroRefs()`, `DiagnosticsLogger` alias ownership methods and error 178012. |

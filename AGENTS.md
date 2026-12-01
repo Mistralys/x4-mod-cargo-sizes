@@ -1,6 +1,6 @@
 # AI Agent Operating System - X4 Cargo Sizes Mod
 
-> **Version:** 1.6
+> **Version:** 1.7
 > **Last Updated:** December 1, 2026
 > **Purpose:** Source of Truth and Operating Procedures for AI Agents
 
@@ -485,6 +485,7 @@ This project depends heavily on the **mistralys/x4-core** library. When working 
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.7 | Dec 1, 2026 | Specialty ships are packaged as per-ship FOMOD installers; manifest documents updated. |
 | 1.6 | Dec 1, 2026 | Added an "Allocate or reserve an error code" row to the Change → Document Mapping Table. |
 | 1.5 | Dec 1, 2026 | Specialty ship rework: manifest documents corrected and updated. |
 | 1.4 | Nov 22, 2026 | Added "Output-parity check for refactors" (`composer build:baseline`, `composer build:parity`). |

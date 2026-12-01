@@ -67,6 +67,23 @@ class FileCollection
     }
 
     /**
+     * Groups the specialty collections by specialty ship.
+     *
+     * @return array<string,FileCollection[]> Collections by specialty ID, in
+     *         the order of {@see self::getSpecialtyInstances()}. Never contains empty buckets.
+     */
+    public static function getSpecialtyInstancesByID() : array
+    {
+        $groups = array();
+
+        foreach(self::getSpecialtyInstances() as $collection) {
+            $groups[$collection->getSpecialtyID()][] = $collection;
+        }
+
+        return $groups;
+    }
+
+    /**
      * @param bool $specialty Whether to return the specialty or the category collections.
      * @return FileCollection[]
      */
@@ -328,11 +345,6 @@ class FileCollection
     {
         $this->files[] = $macroFile;
         return $this;
-    }
-
-    public function getOutputFolderName() : string
-    {
-        return 'cargo-size-fomod';
     }
 
     public function writeFiles(ZIPHelper $zip) : void

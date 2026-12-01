@@ -295,6 +295,57 @@ class SpecialtyFomodTest extends TestCase
         );
     }
 
+    public function testMainFomodSpecialtyOptionsStillInstallIntoCargoSizeFomod(): void
+    {
+        $dom = $this->buildConfig(
+            array(2, 4),
+            array($this->createTransport(), $this->createHyperion(), $this->createNomad())
+        );
+
+        $steps = $this->getSteps($dom);
+        $this->assertSame(
+            array('Transport ships L (1/3)', 'Hyperion (2/3)', 'Nomad (3/3)'),
+            array_map(static fn(DOMElement $s): string => $s->getAttribute('name'), $steps)
+        );
+
+        foreach($steps as $step) {
+            foreach($step->getElementsByTagName('folder') as $folder) {
+                $this->assertSame('cargo-size-fomod', $folder->getAttribute('destination'));
+            }
+        }
+    }
+
+    public function testMainFomodModuleConfigIsUnchangedByTheBaseExtraction(): void
+    {
+        $dom = $this->buildConfig(
+            array(2, 4, 1.5),
+            array($this->createTransport(), $this->createHyperion(), $this->createNomad())
+        );
+
+        $this->assertSame(
+            $this->normalizeConfigXML((string)file_get_contents(__DIR__.'/../files/fomod/main-moduleconfig.expected.xml')),
+            $this->normalizeConfigXML((string)$dom->saveXML())
+        );
+    }
+
+    /**
+     * Canonicalizes a ModuleConfig, ignoring insignificant whitespace
+     * and the random "Example: ..." sentences of the option descriptions.
+     */
+    private function normalizeConfigXML(string $xml): string
+    {
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = false;
+        $this->assertTrue($dom->loadXML($xml));
+
+        foreach((new DOMXPath($dom))->query('//text()') as $text) {
+            $value = (string)preg_replace('/\s*Example:.*$/s', '', (string)$text->nodeValue);
+            $text->nodeValue = trim($value);
+        }
+
+        return (string)$dom->C14N();
+    }
+
     public function testEverySelectionCombinationResolvesWithoutConflicts(): void
     {
         $dom = $this->buildConfig(

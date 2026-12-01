@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+    <moduleName>Extra Cargo Size for Ships</moduleName>
+
+    <requiredInstallFiles>
+        <file source="cargo-size-fomod/content.xml"/>
+    </requiredInstallFiles>
+
+    <installSteps order="Explicit">
+
+        <installStep name="Transport ships L (1/3)">
+            <optionalFileGroups>
+                <group name="Cargo increase for L-sized Transport ships" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Unchanged">
+                            <description>Do not change this ship category.</description>
+                            <image path="fomod/images/l-transport.jpg"/>
+                            <typeDescriptor><type name="Recommended"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x2">
+                            <description>Increases the cargo size for L-sized Transport ships by x2.</description>
+                            <image path="fomod/images/l-transport-x2.jpg"/>
+                            <files>
+                                <folder source="transport_l_x2" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x4">
+                            <description>Increases the cargo size for L-sized Transport ships by x4.</description>
+                            <image path="fomod/images/l-transport-x4.jpg"/>
+                            <files>
+                                <folder source="transport_l_x4" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x1.5">
+                            <description>Increases the cargo size for L-sized Transport ships by x1.5.</description>
+                            
+                            <files>
+                                <folder source="transport_l_x1.5" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>        
+
+        <installStep name="Hyperion (2/3)">
+            <optionalFileGroups>
+                <group name="Cargo increase for Hyperion" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Unchanged">
+                            <description>Do not change this ship.</description>
+                            <image path="fomod/images/specialty-hyperion.jpg"/>
+                            <typeDescriptor><type name="Recommended"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x2">
+                            <description>Increases the cargo size of the Hyperion by x2.</description>
+                            <image path="fomod/images/specialty-hyperion-x2.jpg"/>
+                            <files>
+                                <folder source="specialty-hyperion_x2" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x4">
+                            <description>Increases the cargo size of the Hyperion by x4.</description>
+                            <image path="fomod/images/specialty-hyperion-x4.jpg"/>
+                            <files>
+                                <folder source="specialty-hyperion_x4" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x1.5">
+                            <description>Increases the cargo size of the Hyperion by x1.5.</description>
+                            
+                            <files>
+                                <folder source="specialty-hyperion_x1.5" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+
+        <installStep name="Nomad (3/3)">
+            <optionalFileGroups>
+                <group name="Cargo increase for Nomad" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+                        <plugin name="Unchanged">
+                            <description>Do not change this ship.</description>
+                            
+                            <typeDescriptor><type name="Recommended"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x2">
+                            <description>Increases the cargo size of the Nomad by x2.</description>
+                            
+                            <files>
+                                <folder source="specialty-nomad_x2" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x4">
+                            <description>Increases the cargo size of the Nomad by x4.</description>
+                            
+                            <files>
+                                <folder source="specialty-nomad_x4" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                        <plugin name="Increase cargo by x1.5">
+                            <description>Increases the cargo size of the Nomad by x1.5.</description>
+                            
+                            <files>
+                                <folder source="specialty-nomad_x1.5" destination="cargo-size-fomod"/>
+                            </files>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+
+        
+    </installSteps>
+</config>

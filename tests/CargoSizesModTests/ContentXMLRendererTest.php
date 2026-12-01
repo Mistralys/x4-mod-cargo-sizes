@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace CargoSizesModTests;
 
 use DOMDocument;
+use Mistralys\X4\Database\Translations\Languages;
 use Mistralys\X4\ExtractedData\DataFolder;
 use Mistralys\X4\ExtractedData\DataFolders;
 use Mistralys\X4\Mods\CargoSizesMod\ContentXMLRenderer;
@@ -71,6 +72,19 @@ class ContentXMLRendererTest extends TestCase
         $this->assertStringContainsString($label, $text->getAttribute('description'));
     }
 
+    public function testSpecialtyFomodTranslationHasNoMultiplier(): void
+    {
+        foreach(array(Languages::LANGUAGE_ENGLISH, Languages::LANGUAGE_GERMAN, Languages::LANGUAGE_FRENCH) as $langID) {
+            foreach(array(Translation::TYPE_NAME_SPECIALTY_FOMOD, Translation::TYPE_DESCR_SPECIALTY_FOMOD) as $key) {
+                $text = (new Translation($key, array('Hyperion')))->getByLanguageID($langID);
+
+                $this->assertStringContainsString('Hyperion', $text);
+                $this->assertStringNotContainsString('%', $text);
+                $this->assertStringNotContainsString('x ', $text);
+            }
+        }
+    }
+
     public function testNonExtensionFoldersAreSkipped(): void
     {
         $dom = $this->render(array(
@@ -106,8 +120,8 @@ class ContentXMLRendererTest extends TestCase
     {
         return (new ContentXMLRenderer(
             'test-id',
-            new Translation(Translation::TYPE_NAME_SPECIALTY, array($specialtyLabel, 2)),
-            new Translation(Translation::TYPE_DESCR_SPECIALTY, array($specialtyLabel, 2)),
+            new Translation(Translation::TYPE_NAME_SPECIALTY_FOMOD, array($specialtyLabel)),
+            new Translation(Translation::TYPE_DESCR_SPECIALTY_FOMOD, array($specialtyLabel)),
             $dataFolders
         ))->render();
     }

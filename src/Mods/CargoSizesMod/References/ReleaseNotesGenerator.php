@@ -184,9 +184,9 @@ class ReleaseNotesGenerator
         $specialties = $this->getSpecialtyLabels();
         if(!empty($specialties)) {
             $lines[] = sprintf(
-                'Specialty ZIPs = Standalone ZIP per multiplier for a single named ship (%s). '.
-                'Specialty ships are not part of the category ZIPs, so a specialty ZIP can be combined with them. '.
-                'They are not part of the AIO ZIPs either, so a specialty ZIP can be combined with an AIO ZIP.',
+                'Specialty FOMODs = One small installer per named ship (%s), to add a single ship on top of an AIO or category ZIP. '.
+                'Choose the multiplier in the installer. '.
+                'Specialty ships are not part of the AIO or category ZIPs.',
                 implode(', ', $specialties)
             );
         }

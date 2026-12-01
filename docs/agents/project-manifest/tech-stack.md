@@ -203,7 +203,9 @@ $german = $translation->getByLanguageID(49);  // German
 ### 9. **FOMOD Installer Generation**
 
 FOMOD (Fallout Mod Manager format) installer generation:
+- `BaseFomodWriter` - Abstract writer base (ZIP, info, content, images, specialty step)
 - `FomodWriter` - Main FOMOD generator
+- `SpecialtyFomodWriter` - One FOMOD ZIP per specialty ship (own extension folder)
 - `FileCollection` - Groups files by ship type/size/multiplier
 - `StepPluginImage` - Manages installer images
 

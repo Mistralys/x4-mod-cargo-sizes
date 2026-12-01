@@ -184,7 +184,7 @@ An interactive web-based GUI for real-time physics tuning and configuration.
 ```
 src/Mods/CargoSizesMod/
 ├── Build/           (8 files) - Build orchestration
-├── FOMOD/           (3 files) - Installer generation
+├── FOMOD/           (6 files) - Installer generation
 ├── Output/          (12 files) - Override file generation
 │   └── Physics/     (3 files) - Physics adjustments
 ├── References/      (3 files) - Documentation generators
@@ -432,7 +432,7 @@ Before committing code that changes architecture:
 - **Build System:** 8 classes
 - **XML Processing:** 14 classes (11 value objects)
 - **Output Generation:** 12 classes (3 physics)
-- **FOMOD System:** 3 classes
+- **FOMOD System:** 6 classes
 - **Reference Generators:** 3 classes
 
 ### Key Metrics
