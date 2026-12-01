@@ -528,9 +528,8 @@ Add to ZIP (root folder cargo-size-specialty-{id}-{multiplier}x/):
 A specialty has exactly one owner: its standalone ZIP. It is never written to a
 category ZIP or a category FOMOD collection (in the FOMOD it has its own specialty
 collection and install step), so choosing "Unchanged" for it is
-independent of the category selections. Each AIO ZIP additionally contains it once,
-at the AIO multiplier. Specialty ZIPs overlap with AIO ZIPs, so both must not be
-installed together. Routing happens in `CargoSizeExtractor::registerOverrideFile()`.
+independent of the category selections. AIO ZIPs never contain it either, so a
+specialty ZIP can be combined with an AIO ZIP. Routing happens in `CargoSizeExtractor::registerOverrideFile()`.
 
 **FOMOD ZIP:**
 

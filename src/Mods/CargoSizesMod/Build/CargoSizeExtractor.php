@@ -335,8 +335,8 @@ class CargoSizeExtractor
 
         foreach ($this->results as $result)
         {
-            // Specialty ships are owned by their own standalone ZIP (plus AIO),
-            // never by a category ZIP, so that "Unchanged" stays unchanged.
+            // Specialty ships are owned by their own standalone ZIP only,
+            // never by a category or AIO ZIP, so that "Unchanged" stays unchanged.
             if($result->isSpecialty()) {
                 $this->writeFilesForSpecialty($baseFolder, $multiplier, $result);
                 continue;
@@ -489,15 +489,16 @@ class CargoSizeExtractor
     {
         $this->zips[$typeKey][$file->getID()] = $file;
 
-        // Add it to the AIO ZIP as well (keyed by ID, so exactly once)
-        $this->zips[$this->multiplierKey][$file->getID()] = $file;
-
         // Specialty ships have their own FOMOD collection (one per ship and
-        // multiplier): they must never end up in a category step folder.
+        // multiplier): they must never end up in a category step folder, and
+        // never in an AIO ZIP - they are always installed separately.
         $specialty = $file->getSpecialty();
         if($specialty !== null) {
             FileCollection::createSpecialty($specialty, $file->getShipSize(), $multiplier)->addFile($file);
         } else {
+            // Add it to the AIO ZIP as well (keyed by ID, so exactly once)
+            $this->zips[$this->multiplierKey][$file->getID()] = $file;
+
             FileCollection::create($file->getShipType(), $file->getShipSize(), $multiplier)->addFile($file);
         }
     }

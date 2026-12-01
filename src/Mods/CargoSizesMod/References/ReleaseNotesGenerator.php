@@ -178,7 +178,7 @@ class ReleaseNotesGenerator
         $lines[] = '';
         $lines[] = 'Choose your ZIP file for installing manually or via Vortex.';
         $lines[] = '';
-        $lines[] = 'AIO = All In One, with all supported ship types, including the specialty ships';
+        $lines[] = 'AIO = All In One, with all supported ship types, except the specialty ships';
         $lines[] = 'FOMOD = Installer to choose by ship type and size';
 
         $specialties = $this->getSpecialtyLabels();
@@ -186,7 +186,7 @@ class ReleaseNotesGenerator
             $lines[] = sprintf(
                 'Specialty ZIPs = Standalone ZIP per multiplier for a single named ship (%s). '.
                 'Specialty ships are not part of the category ZIPs, so a specialty ZIP can be combined with them. '.
-                'Do not install it together with an AIO ZIP, as both change the same ship.',
+                'They are not part of the AIO ZIPs either, so a specialty ZIP can be combined with an AIO ZIP.',
                 implode(', ', $specialties)
             );
         }

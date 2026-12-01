@@ -216,7 +216,6 @@ Caused by the specialty ships:
 - `UNEXPECTED`: the standalone specialty ZIPs (`cargo-size-specialty-hyperion-{2,4,6,8,10}x_v3.3.0.zip`). They are whole ZIPs that do not exist in the baseline.
 - `ADDED`: new entries inside ZIPs the baseline already has. The comparator reports entries that exist only in the new build this way, and these additions are intentional:
   - In the FOMOD ZIP: the `specialty-hyperion_x*` folders (with `extensions/ego_dlc_mini_01/...` macro entries) and the `fomod/images/specialty-hyperion*.jpg` files.
-  - In each AIO ZIP: the specialty ship and storage macros under `extensions/ego_dlc_mini_01/`.
 - `MISSING`: none expected. Anything reported here is a regression.
 
 Not caused by the specialty ships (other v3.3.0 changes and newer game data):

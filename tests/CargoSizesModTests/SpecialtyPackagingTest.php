@@ -1,7 +1,7 @@
 <?php
 /**
- * Tests the routing of specialty ships into standalone and AIO ZIP
- * archives, inspecting the archives that are actually written.
+ * Tests the routing of specialty ships into standalone ZIPs (and out of
+ * AIO ZIPs), inspecting the archives that are actually written.
  *
  * @package X4 Cargo Sizes Mod
  * @subpackage Tests
@@ -151,17 +151,14 @@ class SpecialtyPackagingTest extends TestCase
         $this->assertStringContainsString('accfactors', $flight);
     }
 
-    public function testAioContainsSpecialtyOnceAndCategoriesDoNot(): void
+    public function testAioExcludesSpecialtyAndCategoriesDoNot(): void
     {
         $zips = $this->build(array(2), array($this->createHyperion(), $this->createTransport()));
 
         $aio = $this->listEntries($zips['aio-2x']);
-        $this->assertSame(1, $this->countEntry($aio, 'cargo-size-aio-2x/'.self::HYPERION_CARGO_PATH));
-        $this->assertSame(1, $this->countEntry($aio, 'cargo-size-aio-2x/'.self::HYPERION_SHIP_PATH));
+        $this->assertSame(0, $this->countEntry($aio, 'cargo-size-aio-2x/'.self::HYPERION_CARGO_PATH));
+        $this->assertSame(0, $this->countEntry($aio, 'cargo-size-aio-2x/'.self::HYPERION_SHIP_PATH));
         $this->assertSame(1, $this->countEntry($aio, 'cargo-size-aio-2x/'.self::TRANSPORT_CARGO_PATH));
-
-        $aioStorage = $this->readEntry($zips['aio-2x'], 'cargo-size-aio-2x/'.self::HYPERION_CARGO_PATH);
-        $this->assertStringContainsString('14000', $aioStorage);
 
         $category = $this->listEntries($zips['transport-2x']);
         foreach($category as $entry) {

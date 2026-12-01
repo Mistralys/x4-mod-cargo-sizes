@@ -33,9 +33,8 @@ multipliers you picked for the categories.
 The FOMOD installer shows one extra step per specialty ship, with an
 "Unchanged" option and one option per multiplier.
 
-The All-in-One (AIO) ZIPs also change the specialty ships, using the AIO
-multiplier. Do not install an AIO ZIP together with a specialty ZIP:
-both change the same ship, and only one of them can win.
+The All-in-One (AIO) ZIPs do not include the specialty ships. They must always
+be installed separately, and can be combined with an AIO ZIP.
 
 ## Uninstalling
 

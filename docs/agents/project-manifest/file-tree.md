@@ -255,7 +255,7 @@ tests/
     ├── ShipTypeResolutionTest.php      # Ship type resolution in the extractor
     ├── SpecialtyExtractionTest.php     # Specialty ship extraction
     ├── SpecialtyFomodTest.php          # Specialty FOMOD steps, collection IDs, numbering, escaping
-    ├── SpecialtyPackagingTest.php      # Specialty routing into standalone and AIO ZIPs (inspects written archives)
+    ├── SpecialtyPackagingTest.php      # Specialty routing into standalone ZIPs, not AIO (inspects written archives)
     └── SpecialtyStorageSafetyTest.php  # Specialty shared-storage validation
 
 tests/files/ship-types/             # One fixture per ShipTypeConfig failure mode

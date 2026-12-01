@@ -1,9 +1,9 @@
 # Cargo Sizes Mod - Changelog
 
 ## v3.3.0 - **WIP; UNRELEASED**
-- Ships: Added a standalone ZIP per multiplier for each specialty ship (Hyperion), e.g. `cargo-size-specialty-hyperion-4x`. Specialty ships are no longer part of the category ZIPs, so they only change when their own ZIP (or an AIO ZIP) is installed.
-- FOMOD: Each specialty ship (Hyperion) now has its own installer step with an "Unchanged" option and one option per multiplier. The step counter includes these steps.
-- Ships: The AIO ZIPs now also change the Hyperion. Do not combine an AIO ZIP with a specialty ZIP, as both change the same ship.
+- Ships: Added a standalone ZIP per multiplier for each specialty ship (Hyperion), e.g. `cargo-size-specialty-hyperion-4x`. Specialty ships are no longer part of the category ZIPs, so they only change when their own ZIP is installed.
+- FOMOD: Each specialty ship (Hyperion and Astrid) now has its own installer step with an "Unchanged" option and one option per multiplier. The step counter includes these steps.
+- Ships: Specialty ships are not part of the AIO ZIPs; they must always be installed separately.
 - Core: Added a `specialtyShips` section to `config/ship-types.json` (Hyperion), loaded as `SpecialtyShip` objects with strict validation.
 - Core: Specialty ships are now discovered by exact macro and carried on `ShipResult` (`getSpecialtyID()`, `isSpecialty()`). A configured ship missing from the data set logs a warning; a present but unusable one raises error 178011.
 - Ships: Added the Astrid as a specialty ship with its own ZIP per multiplier and installer step.
