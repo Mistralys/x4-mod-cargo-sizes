@@ -1,7 +1,7 @@
 # Data Flows & Interactions
 
-> **Version:** 1.7  
-> **Last Updated:** November 22, 2026  
+> **Version:** 2.0  
+> **Last Updated:** December 1, 2026  
 > **Purpose:** Describes how data flows through the system from input to output
 
 ---
@@ -129,8 +129,13 @@ For each SHIP_TYPE (transport, miner, auxiliary, carrier):
             SKIP if pure alias macro (alias= attribute present, no <physics> element)
               — game resolves alias inheritance; mod override on _a covers _b variant
             ↓
+            Exact match against a configured specialty macro (`specialtyShips`)?
+              Yes -> continue as a specialty ship (skips role resolution below;
+                     missing cargo connection/macro -> error 178011)
+              Not found anywhere in the data set -> warning, no result
+            ↓
             Resolve via `ShipTypeConfig::resolveMacroKeyword()`
-            (keyword aliases -> standard keywords, from `config/ship-types.json`)
+            (exact macro aliases -> keyword aliases -> standard keywords, from `config/ship-types.json`)
             Return null -> skip (unsupported type)
             ↓
             Find cargo definition in ship XML
@@ -142,8 +147,17 @@ For each SHIP_TYPE (transport, miner, auxiliary, carrier):
             ↓
             Create ShipResult:
               • Ship metadata (label, type, size)
+              • Specialty definition, if any (getSpecialtyID(); type = SHIP_TYPE_SPECIALTY)
               • ShipXMLFile (physics data)
               • CargoXMLFile (storage capacity)
+        ↓
+        After all ship macros are analyzed, BEFORE writeFiles():
+        `SpecialtyStorageValidator` checks every present specialty ship
+          • storage missing / several connections / shared with another ship
+            macro or storage alias -> error 178012, nothing is written
+          • alias macros resolving to the specialty macro are owned by it:
+            reported (console + diagnostics), never emitted
+          • missing or cyclic alias targets -> warning only
 ```
 
 **Flow diagram:**
@@ -372,6 +386,14 @@ Write to:
   output/vX.X/fomod/images/trans-l-4x.jpg
 ```
 
+**Specialty steps:** after all type/size steps, `FomodWriter` adds one `SelectExactlyOne` step
+per present specialty ship (`FileCollection::createSpecialty()` / `getSpecialtyInstances()`),
+named after the ship. It offers a recommended no-file `Unchanged` option ("Do not change this
+ship.") plus one option per configured multiplier that installs only that ship's storage and
+flight files from the folder `specialty-{id}_x{multiplier}`. The `(n/total)` counter covers
+category and specialty steps together, and dynamic labels and descriptions are XML-escaped.
+The installer therefore has one step per type-and-size, plus one step per specialty.
+
 **Result:** Complete FOMOD installer package that allows users to selectively install specific ship types and multipliers.
 
 ---
@@ -491,6 +513,25 @@ Add to ZIP:
               └── units/size_*/macros/*.xml
 ```
 
+**Specialty ZIPs:**
+
+```
+For each present specialty ship and each multiplier:
+  build/vX-X-X-for-vX-X/cargo-size-specialty-{id}-{multiplier}x_vX.X.X.zip
+    ↓
+Add to ZIP (root folder cargo-size-specialty-{id}-{multiplier}x/):
+  • _readme.txt, content.xml (name/description from the generic
+    name-specialty / descr-specialty templates, optional XML-escaped DLC dependencies)
+  • the ship's own storage and flight override files only
+```
+
+A specialty has exactly one owner: its standalone ZIP. It is never written to a
+category ZIP or a category FOMOD collection (in the FOMOD it has its own specialty
+collection and install step), so choosing "Unchanged" for it is
+independent of the category selections. Each AIO ZIP additionally contains it once,
+at the AIO multiplier. Specialty ZIPs overlap with AIO ZIPs, so both must not be
+installed together. Routing happens in `CargoSizeExtractor::registerOverrideFile()`.
+
 **FOMOD ZIP:**
 
 ```
@@ -530,6 +571,7 @@ composer build:parity [-- --baseline=<dir>]
   │    normalised: version strings, build/generated dates
   │    never normalised: line endings
   │    allow-list: content of random example ship entries may differ, presence may not
+  │    entries only in the build: ADDED (inside a baseline zip) or UNEXPECTED (whole new zip); both fail parity
   └─ prints the verdict line, then the differing entries
      exit 0 = parity, 1 = differences, 2 = usage or setup error
 ```
@@ -886,8 +928,11 @@ All flight mechanics files regenerated with new acceleration values
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.7 | Nov 22, 2026 | Added Parity Check Flow (`build:baseline`, `build:parity`) |
-| 1.6 | Nov 22, 2026 | Step 4 ship type resolution delegates to `ShipTypeConfig::resolveMacroKeyword()` |
+| 2.0 | Dec 1, 2026 | Step 4 role resolution checks exact macro aliases before keyword aliases. |
+| 1.9 | Dec 1, 2026 | Reordered this history; documented the unified build exit codes and the testable build exception path. |
+| 1.8 | Nov 30, 2026 | Documented specialty storage exclusivity validation before `writeFiles()` |
+| 1.7 | Nov 30, 2026 | Step 4 documents specialty ship matching before role resolution |
+| 1.6 | Nov 22, 2026 | Step 4 ship type resolution delegates to `ShipTypeConfig::resolveMacroKeyword()`; added Parity Check Flow (`build:baseline`, `build:parity`) |
 | 1.5 | Jun 12, 2026 | Document alias macro skip and scavenger/terraformer type alias intercept in Step 4 |
-| 1.0 | Feb 9, 2026 | Initial data flows documentation |
 | 1.3 | Feb 19, 2026 | Replace tier-based physics flow with acceleration-only approach (WP-003) |
+| 1.0 | Feb 9, 2026 | Initial data flows documentation |

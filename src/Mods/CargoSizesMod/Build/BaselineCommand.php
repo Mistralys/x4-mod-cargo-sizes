@@ -52,7 +52,7 @@ class BaselineCommand
         }
 
         return new BaselineCommandResult(
-            $result->isParity() ? BaselineCommandResult::EXIT_OK : BaselineCommandResult::EXIT_DIFFERENCES,
+            $result->isParity() ? ExitCodes::OK : ExitCodes::FAILED,
             array_merge(array($result->getVerdict()), $result->getDifferenceLines())
         );
     }
@@ -92,7 +92,7 @@ class BaselineCommand
         }
 
         return new BaselineCommandResult(
-            BaselineCommandResult::EXIT_OK,
+            ExitCodes::OK,
             array(
                 'BASELINE CAPTURED',
                 'Note: a build rewrites the tracked file docs/cargo-size-reference.md; that change is expected.',
@@ -118,7 +118,7 @@ class BaselineCommand
     private static function error(string $message) : BaselineCommandResult
     {
         return new BaselineCommandResult(
-            BaselineCommandResult::EXIT_ERROR,
+            ExitCodes::ERROR,
             array('ERROR: '.$message)
         );
     }

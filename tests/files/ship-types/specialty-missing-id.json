@@ -1,0 +1,18 @@
+{
+  "types": {
+    "transport": {
+      "label": "Transport ships",
+      "primaryKeyword": "trans",
+      "macroKeywords": [
+        "trans"
+      ]
+    }
+  },
+  "keywordAliases": {},
+  "specialtyShips": [
+    {
+      "label": "Hyperion",
+      "macro": "ship_par_l_expeditionary_01_a_macro"
+    }
+  ]
+}

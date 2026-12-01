@@ -32,15 +32,49 @@ abstract class BaseOverrideFile
 
     public function __construct(FolderInfo $baseFolder, int|float $multiplier, ShipResult $ship)
     {
-        $this->id = md5(JSONConverter::var2json(array(get_class($this), $ship->getCargoFileName(), $ship->getCargoValue(), $multiplier, $ship->getShipType(), $ship->getSize())));
+        $this->id = md5(JSONConverter::var2json($this->resolveIDParts($ship, $multiplier)));
         $this->baseFolder = $baseFolder;
         $this->multiplier = $multiplier;
         $this->ship = $ship;
     }
 
+    /**
+     * Collects the values that identify this file. Files with
+     * the same ID are treated as one file in the ZIP packages.
+     *
+     * By default, this is based on the ship's cargo file, so that
+     * ships sharing a storage macro share a single override file.
+     * Subclasses that write per-ship files must add the ship file
+     * to the parts, otherwise ships sharing a storage macro would
+     * overwrite each other.
+     *
+     * @param ShipResult $ship
+     * @param int|float $multiplier
+     * @return array<int,mixed>
+     */
+    protected function resolveIDParts(ShipResult $ship, int|float $multiplier) : array
+    {
+        return array(
+            get_class($this),
+            $ship->getCargoFileName(),
+            $ship->getCargoValue(),
+            $multiplier,
+            $ship->getShipType(),
+            $ship->getSize()
+        );
+    }
+
     public function getShipType() : string
     {
         return $this->ship->getShipType();
+    }
+
+    /**
+     * The specialty ship this file belongs to, if any.
+     */
+    public function getSpecialty() : ?SpecialtyShip
+    {
+        return $this->ship->getSpecialty();
     }
 
     public function getShipSize() : string

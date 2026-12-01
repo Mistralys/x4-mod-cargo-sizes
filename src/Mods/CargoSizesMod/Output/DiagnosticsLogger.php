@@ -36,6 +36,16 @@ class DiagnosticsLogger
      */
     private array $warnings = [];
 
+    /**
+     * @var array<int,array{alias:string,specialtyID:string,specialtyMacro:string}>
+     */
+    private array $ownedAliases = [];
+
+    /**
+     * @var string[]
+     */
+    private array $aliasWarnings = [];
+
     private string $buildDate;
 
     public function __construct()
@@ -75,7 +85,7 @@ class DiagnosticsLogger
             'name' => $ship->getShipLabel(),
             'id' => $shipID,
             'size' => $ship->getSize(),
-            'type' => $ship->getShipType(),
+            'type' => $ship->isSpecialty() ? 'specialty ['.$ship->getSpecialtyID().']' : $ship->getShipType(),
             'massRatio' => $massRatio,
             'accelerationScalingFactor' => $accelerationScalingFactor,
             'responsiveness' => $responsiveness,
@@ -126,6 +136,51 @@ class DiagnosticsLogger
         }
 
         $this->warnings[$shipID][] = $warning;
+    }
+
+    /**
+     * Records an alias macro that resolves to a specialty ship macro
+     * and is therefore owned by the specialty (never emitted separately).
+     *
+     * @param string $aliasMacro
+     * @param string $specialtyID
+     * @param string $specialtyMacro
+     * @return void
+     */
+    public function logOwnedAlias(string $aliasMacro, string $specialtyID, string $specialtyMacro): void
+    {
+        $this->ownedAliases[] = [
+            'alias' => $aliasMacro,
+            'specialtyID' => $specialtyID,
+            'specialtyMacro' => $specialtyMacro
+        ];
+    }
+
+    /**
+     * Records a warning about a missing or cyclic alias target.
+     *
+     * @param string $warning
+     * @return void
+     */
+    public function addAliasWarning(string $warning): void
+    {
+        $this->aliasWarnings[] = $warning;
+    }
+
+    /**
+     * @return array<int,array{alias:string,specialtyID:string,specialtyMacro:string}>
+     */
+    public function getOwnedAliases(): array
+    {
+        return $this->ownedAliases;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getAliasWarnings(): array
+    {
+        return $this->aliasWarnings;
     }
 
     /**
@@ -204,6 +259,28 @@ class DiagnosticsLogger
             } else {
                 $report[] = '';
                 $report[] = 'Status: OK';
+            }
+
+            $report[] = '';
+            $report[] = str_repeat('=', 80);
+            $report[] = '';
+        }
+
+        // Alias ownership
+        if (!empty($this->ownedAliases) || !empty($this->aliasWarnings)) {
+            $report[] = 'Specialty alias ownership:';
+
+            foreach ($this->ownedAliases as $owned) {
+                $report[] = sprintf(
+                    '  - %s is owned by specialty [%s] (%s); not emitted separately',
+                    $owned['alias'],
+                    $owned['specialtyID'],
+                    $owned['specialtyMacro']
+                );
+            }
+
+            foreach ($this->aliasWarnings as $warning) {
+                $report[] = '  - WARNING: ' . $warning;
             }
 
             $report[] = '';

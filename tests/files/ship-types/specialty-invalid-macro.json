@@ -1,0 +1,19 @@
+{
+  "types": {
+    "transport": {
+      "label": "Transport ships",
+      "primaryKeyword": "trans",
+      "macroKeywords": [
+        "trans"
+      ]
+    }
+  },
+  "keywordAliases": {},
+  "specialtyShips": [
+    {
+      "id": "hyperion",
+      "label": "Hyperion",
+      "macro": "Ship Par"
+    }
+  ]
+}

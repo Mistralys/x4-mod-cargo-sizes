@@ -92,6 +92,14 @@
 - _Tethys (Mineral)_: 2,100 m3 > **4,200 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **3,440 m3**
 
+### Specialty ship: Astrid (M)
+
+- _Astrid_: 4,300 m3 > **8,600 m3**
+
+### Specialty ship: Hyperion (L)
+
+- _Hyperion_: 7,000 m3 > **14,000 m3**
+
 ### Transport ships L
 
 - _Barbarossa_: 21,000 m3 > **42,000 m3**
@@ -116,6 +124,7 @@
 - _Sonra Sentinel_: 34,800 m3 > **69,600 m3**
 - _Sonra Vanguard_: 29,000 m3 > **58,000 m3**
 - _Sturgeon_: 30,000 m3 > **60,000 m3**
+- _Teuta_: 7,700 m3 > **15,400 m3**
 - _Veles Sentinel_: 43,200 m3 > **86,400 m3**
 - _Veles Vanguard_: 36,000 m3 > **72,000 m3**
 
@@ -131,8 +140,10 @@
 - _Hermes Vanguard_: 7,100 m3 > **14,200 m3**
 - _Ides Sentinel_: 8,880 m3 > **17,760 m3**
 - _Ides Vanguard_: 7,400 m3 > **14,800 m3**
+- _Manticore_: 1,360 m3 > **2,720 m3**
 - _Mercury Sentinel_: 9,840 m3 > **19,680 m3**
 - _Mercury Vanguard_: 8,200 m3 > **16,400 m3**
+- _Minotaur Raider_: 2,370 m3 > **4,740 m3**
 - _Prometheus_: 4,000 m3 > **8,000 m3**
 - _Tern Sentinel_: 13,600 m3 > **27,200 m3**
 - _Tern Vanguard_: 10,880 m3 > **21,760 m3**
@@ -248,6 +259,14 @@
 - _Tethys (Mineral)_: 2,100 m3 > **8,400 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **6,880 m3**
 
+### Specialty ship: Astrid (M)
+
+- _Astrid_: 4,300 m3 > **17,200 m3**
+
+### Specialty ship: Hyperion (L)
+
+- _Hyperion_: 7,000 m3 > **28,000 m3**
+
 ### Transport ships L
 
 - _Barbarossa_: 21,000 m3 > **84,000 m3**
@@ -272,6 +291,7 @@
 - _Sonra Sentinel_: 34,800 m3 > **139,200 m3**
 - _Sonra Vanguard_: 29,000 m3 > **116,000 m3**
 - _Sturgeon_: 30,000 m3 > **120,000 m3**
+- _Teuta_: 7,700 m3 > **30,800 m3**
 - _Veles Sentinel_: 43,200 m3 > **172,800 m3**
 - _Veles Vanguard_: 36,000 m3 > **144,000 m3**
 
@@ -287,8 +307,10 @@
 - _Hermes Vanguard_: 7,100 m3 > **28,400 m3**
 - _Ides Sentinel_: 8,880 m3 > **35,520 m3**
 - _Ides Vanguard_: 7,400 m3 > **29,600 m3**
+- _Manticore_: 1,360 m3 > **5,440 m3**
 - _Mercury Sentinel_: 9,840 m3 > **39,360 m3**
 - _Mercury Vanguard_: 8,200 m3 > **32,800 m3**
+- _Minotaur Raider_: 2,370 m3 > **9,480 m3**
 - _Prometheus_: 4,000 m3 > **16,000 m3**
 - _Tern Sentinel_: 13,600 m3 > **54,400 m3**
 - _Tern Vanguard_: 10,880 m3 > **43,520 m3**
@@ -404,6 +426,14 @@
 - _Tethys (Mineral)_: 2,100 m3 > **12,600 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **10,320 m3**
 
+### Specialty ship: Astrid (M)
+
+- _Astrid_: 4,300 m3 > **25,800 m3**
+
+### Specialty ship: Hyperion (L)
+
+- _Hyperion_: 7,000 m3 > **42,000 m3**
+
 ### Transport ships L
 
 - _Barbarossa_: 21,000 m3 > **126,000 m3**
@@ -428,6 +458,7 @@
 - _Sonra Sentinel_: 34,800 m3 > **208,800 m3**
 - _Sonra Vanguard_: 29,000 m3 > **174,000 m3**
 - _Sturgeon_: 30,000 m3 > **180,000 m3**
+- _Teuta_: 7,700 m3 > **46,200 m3**
 - _Veles Sentinel_: 43,200 m3 > **259,200 m3**
 - _Veles Vanguard_: 36,000 m3 > **216,000 m3**
 
@@ -443,8 +474,10 @@
 - _Hermes Vanguard_: 7,100 m3 > **42,600 m3**
 - _Ides Sentinel_: 8,880 m3 > **53,280 m3**
 - _Ides Vanguard_: 7,400 m3 > **44,400 m3**
+- _Manticore_: 1,360 m3 > **8,160 m3**
 - _Mercury Sentinel_: 9,840 m3 > **59,040 m3**
 - _Mercury Vanguard_: 8,200 m3 > **49,200 m3**
+- _Minotaur Raider_: 2,370 m3 > **14,220 m3**
 - _Prometheus_: 4,000 m3 > **24,000 m3**
 - _Tern Sentinel_: 13,600 m3 > **81,600 m3**
 - _Tern Vanguard_: 10,880 m3 > **65,280 m3**
@@ -560,6 +593,14 @@
 - _Tethys (Mineral)_: 2,100 m3 > **16,800 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **13,760 m3**
 
+### Specialty ship: Astrid (M)
+
+- _Astrid_: 4,300 m3 > **34,400 m3**
+
+### Specialty ship: Hyperion (L)
+
+- _Hyperion_: 7,000 m3 > **56,000 m3**
+
 ### Transport ships L
 
 - _Barbarossa_: 21,000 m3 > **168,000 m3**
@@ -584,6 +625,7 @@
 - _Sonra Sentinel_: 34,800 m3 > **278,400 m3**
 - _Sonra Vanguard_: 29,000 m3 > **232,000 m3**
 - _Sturgeon_: 30,000 m3 > **240,000 m3**
+- _Teuta_: 7,700 m3 > **61,600 m3**
 - _Veles Sentinel_: 43,200 m3 > **345,600 m3**
 - _Veles Vanguard_: 36,000 m3 > **288,000 m3**
 
@@ -599,8 +641,10 @@
 - _Hermes Vanguard_: 7,100 m3 > **56,800 m3**
 - _Ides Sentinel_: 8,880 m3 > **71,040 m3**
 - _Ides Vanguard_: 7,400 m3 > **59,200 m3**
+- _Manticore_: 1,360 m3 > **10,880 m3**
 - _Mercury Sentinel_: 9,840 m3 > **78,720 m3**
 - _Mercury Vanguard_: 8,200 m3 > **65,600 m3**
+- _Minotaur Raider_: 2,370 m3 > **18,960 m3**
 - _Prometheus_: 4,000 m3 > **32,000 m3**
 - _Tern Sentinel_: 13,600 m3 > **108,800 m3**
 - _Tern Vanguard_: 10,880 m3 > **87,040 m3**
@@ -716,6 +760,14 @@
 - _Tethys (Mineral)_: 2,100 m3 > **21,000 m3**
 - _Tuatara (Mineral)_: 1,720 m3 > **17,200 m3**
 
+### Specialty ship: Astrid (M)
+
+- _Astrid_: 4,300 m3 > **43,000 m3**
+
+### Specialty ship: Hyperion (L)
+
+- _Hyperion_: 7,000 m3 > **70,000 m3**
+
 ### Transport ships L
 
 - _Barbarossa_: 21,000 m3 > **210,000 m3**
@@ -740,6 +792,7 @@
 - _Sonra Sentinel_: 34,800 m3 > **348,000 m3**
 - _Sonra Vanguard_: 29,000 m3 > **290,000 m3**
 - _Sturgeon_: 30,000 m3 > **300,000 m3**
+- _Teuta_: 7,700 m3 > **77,000 m3**
 - _Veles Sentinel_: 43,200 m3 > **432,000 m3**
 - _Veles Vanguard_: 36,000 m3 > **360,000 m3**
 
@@ -755,8 +808,10 @@
 - _Hermes Vanguard_: 7,100 m3 > **71,000 m3**
 - _Ides Sentinel_: 8,880 m3 > **88,800 m3**
 - _Ides Vanguard_: 7,400 m3 > **74,000 m3**
+- _Manticore_: 1,360 m3 > **13,600 m3**
 - _Mercury Sentinel_: 9,840 m3 > **98,400 m3**
 - _Mercury Vanguard_: 8,200 m3 > **82,000 m3**
+- _Minotaur Raider_: 2,370 m3 > **23,700 m3**
 - _Prometheus_: 4,000 m3 > **40,000 m3**
 - _Tern Sentinel_: 13,600 m3 > **136,000 m3**
 - _Tern Vanguard_: 10,880 m3 > **108,800 m3**

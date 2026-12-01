@@ -18,6 +18,7 @@ use Mistralys\X4\Mods\CargoSizesMod\BaselineCommandResult;
 use Mistralys\X4\Mods\CargoSizesMod\BaselineOptions;
 use Mistralys\X4\Mods\CargoSizesMod\BuildParityComparator;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeException;
+use Mistralys\X4\Mods\CargoSizesMod\ExitCodes;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -67,12 +68,12 @@ class BuildBaselineCommandTest extends TestCase
     public function testCompareCommandRejectsForceAndEmptyBaselineValue(): void
     {
         $this->assertSame(
-            BaselineCommandResult::EXIT_ERROR,
+            ExitCodes::ERROR,
             BaselineCommand::compare(array('--force'), $this->buildDir)->getExitCode()
         );
 
         $this->assertSame(
-            BaselineCommandResult::EXIT_ERROR,
+            ExitCodes::ERROR,
             BaselineCommand::compare(array('--baseline='), $this->buildDir)->getExitCode()
         );
     }
@@ -84,20 +85,20 @@ class BuildBaselineCommandTest extends TestCase
 
         $pass = BaselineCommand::compare(array('--baseline='.$this->baselineDir), $this->buildDir);
 
-        $this->assertSame(BaselineCommandResult::EXIT_OK, $pass->getExitCode());
+        $this->assertSame(ExitCodes::OK, $pass->getExitCode());
         $this->assertSame('PARITY PASS', $pass->getLines()[0]);
 
         $this->addBuildZip('mod_v3.2.1.zip', array('mod/a.xml' => '<changed/>'));
 
         $fail = BaselineCommand::compare(array('--baseline='.$this->baselineDir), $this->buildDir);
 
-        $this->assertSame(BaselineCommandResult::EXIT_DIFFERENCES, $fail->getExitCode());
-        $this->assertSame('PARITY FAIL: 1 differing, 0 missing, 0 unexpected', $fail->getLines()[0]);
+        $this->assertSame(ExitCodes::FAILED, $fail->getExitCode());
+        $this->assertSame('PARITY FAIL: 1 differing, 0 missing, 0 added, 0 unexpected', $fail->getLines()[0]);
         $this->assertSame('DIFFERS    mod: mod/a.xml', $fail->getLines()[1]);
 
         $error = BaselineCommand::compare(array('--bogus'), $this->buildDir);
 
-        $this->assertSame(BaselineCommandResult::EXIT_ERROR, $error->getExitCode());
+        $this->assertSame(ExitCodes::ERROR, $error->getExitCode());
         $this->assertStringStartsWith('ERROR:', $error->getLines()[0]);
     }
 
@@ -105,7 +106,7 @@ class BuildBaselineCommandTest extends TestCase
     {
         $result = BaselineCommand::compare(array('--baseline='.$this->baselineDir), $this->buildDir);
 
-        $this->assertSame(BaselineCommandResult::EXIT_ERROR, $result->getExitCode());
+        $this->assertSame(ExitCodes::ERROR, $result->getExitCode());
         $this->assertStringContainsString('composer build:baseline', $result->getVerdict());
     }
 
@@ -115,7 +116,7 @@ class BuildBaselineCommandTest extends TestCase
 
         $result = BaselineCommand::compare(array('--baseline='.$this->baselineDir), $this->root.'/nothing');
 
-        $this->assertSame(BaselineCommandResult::EXIT_ERROR, $result->getExitCode());
+        $this->assertSame(ExitCodes::ERROR, $result->getExitCode());
         $this->assertStringContainsString('composer build', $result->getVerdict());
     }
 
@@ -135,14 +136,14 @@ class BuildBaselineCommandTest extends TestCase
         );
 
         $this->assertTrue($built, 'The capture must run the build itself.');
-        $this->assertSame(BaselineCommandResult::EXIT_OK, $result->getExitCode());
+        $this->assertSame(ExitCodes::OK, $result->getExitCode());
         $this->assertSame($this->baselineDir, $result->getLines()[count($result->getLines()) - 1]);
         $this->assertFileExists($this->baselineDir.'/zips/mod_v3.2.1.zip');
         $this->assertFileExists($this->baselineDir.'/physics-diagnostics.txt');
 
         $compare = BaselineCommand::compare(array('--baseline='.$this->baselineDir), $this->buildDir);
 
-        $this->assertSame(BaselineCommandResult::EXIT_OK, $compare->getExitCode(), $compare->render());
+        $this->assertSame(ExitCodes::OK, $compare->getExitCode(), $compare->render());
     }
 
     public function testCaptureRefusesNonEmptyBaselineWithoutForce(): void
@@ -161,7 +162,7 @@ class BuildBaselineCommandTest extends TestCase
             $this->buildDir
         );
 
-        $this->assertSame(BaselineCommandResult::EXIT_ERROR, $result->getExitCode());
+        $this->assertSame(ExitCodes::ERROR, $result->getExitCode());
         $this->assertStringContainsString('--force', $result->getVerdict());
         $this->assertStringContainsString('--baseline=<dir>', $result->getVerdict());
         $this->assertFalse($built, 'A refusal must not cost a build.');
@@ -180,7 +181,7 @@ class BuildBaselineCommandTest extends TestCase
             $this->buildDir
         );
 
-        $this->assertSame(BaselineCommandResult::EXIT_OK, $result->getExitCode());
+        $this->assertSame(ExitCodes::OK, $result->getExitCode());
         $this->assertFileExists($this->baselineDir.'/zips/mod_v3.2.1.zip');
         $this->assertFileDoesNotExist($this->baselineDir.'/zips/old_v3.2.0.zip');
         $this->assertFileExists($this->baselineDir.'/keep.txt', 'Only captured files are replaced.');
@@ -194,7 +195,7 @@ class BuildBaselineCommandTest extends TestCase
             $this->buildDir
         );
 
-        $this->assertSame(BaselineCommandResult::EXIT_ERROR, $result->getExitCode());
+        $this->assertSame(ExitCodes::ERROR, $result->getExitCode());
         $this->assertStringContainsString('build failed', $result->getVerdict());
         $this->assertDirectoryDoesNotExist($this->baselineDir);
     }

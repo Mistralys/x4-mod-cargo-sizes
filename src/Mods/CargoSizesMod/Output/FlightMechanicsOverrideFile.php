@@ -9,6 +9,7 @@ use Mistralys\X4\Mods\CargoSizesMod\BaseXMLFile;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeBuildTools;
 use Mistralys\X4\Mods\CargoSizesMod\Output\Physics\AccelerationOverrideDef;
 use Mistralys\X4\Mods\CargoSizesMod\Output\Physics\AdjustedAccelerationFactors;
+use Mistralys\X4\Mods\CargoSizesMod\ShipResult;
 use function Mistralys\X4\dec;
 use function Mistralys\X4\dec3;
 
@@ -27,6 +28,19 @@ class FlightMechanicsOverrideFile extends BaseOverrideFile
     public function setDiagnosticsLogger(DiagnosticsLogger $logger): void
     {
         $this->diagnosticsLogger = $logger;
+    }
+
+    /**
+     * The flight mechanics file is written per ship, so the ship file
+     * is part of the ID. Without it, ships sharing a storage macro
+     * (e.g. the Split and Argon carriers) would collide.
+     */
+    protected function resolveIDParts(ShipResult $ship, int|float $multiplier) : array
+    {
+        $parts = parent::resolveIDParts($ship, $multiplier);
+        $parts[] = $ship->getShipFileName();
+
+        return $parts;
     }
 
     protected function preRender() : void

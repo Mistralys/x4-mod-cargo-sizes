@@ -1,7 +1,7 @@
 # AI Agent Operating System - X4 Cargo Sizes Mod
 
-> **Version:** 1.4
-> **Last Updated:** November 22, 2026
+> **Version:** 1.6
+> **Last Updated:** December 1, 2026
 > **Purpose:** Source of Truth and Operating Procedures for AI Agents
 
 ---
@@ -190,6 +190,7 @@ Build Tool / Mod Generator
 | **Add new Exception class** | `tech-stack.md`, `public-api.md`, `file-tree.md` | Exception Hierarchy, Root namespace, src/Mods/.../CargoSizeException.php |
 | **Add new Reference generator** | `public-api.md`, `file-tree.md`, `data-flows.md` | References namespace, src/Mods/.../References/, Documentation Generation |
 | **Add new FOMOD component** | `tech-stack.md`, `public-api.md`, `file-tree.md`, `data-flows.md` | FOMOD Pattern, FOMOD namespace, FOMOD Flow |
+| **Allocate or reserve an error code** | `constraints.md` | Error Code Registry (take the next free code, add or delete the reservation row) |
 | **Add public method** | `public-api.md` | Relevant class section |
 | **Add public constant** | `public-api.md` | Relevant class section |
 | **Add cargo multiplier** | `constraints.md`, `data-flows.md` | Build Configuration, Build Process Flow |
@@ -484,6 +485,8 @@ This project depends heavily on the **mistralys/x4-core** library. When working 
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.6 | Dec 1, 2026 | Added an "Allocate or reserve an error code" row to the Change → Document Mapping Table. |
+| 1.5 | Dec 1, 2026 | Specialty ship rework: manifest documents corrected and updated. |
 | 1.4 | Nov 22, 2026 | Added "Output-parity check for refactors" (`composer build:baseline`, `composer build:parity`). |
 | 1.3 | Feb 17, 2026 | Added GUI test infrastructure (PHPUnit 11), Service Container pattern, Parameter Object pattern, strict equality refactoring. Updated manifest docs to v1.3. |
 ---
@@ -570,13 +573,13 @@ Use this for refactors and cleanups that must **not** change the mod output (bui
 | `--baseline=<dir>` | both | Baseline folder. Default: `work/baseline-ship-types` (gitignored `work/`). Relative paths resolve against the project root. |
 | `--force` | `build:baseline` | Replace a non-empty baseline folder. Without it the command refuses (before building) so a baseline that is still needed is not overwritten. |
 
-**Output and exit codes.** Neither command ever prompts. The first line of output is the verdict, `PARITY PASS` or `PARITY FAIL: <n> differing, <m> missing, <k> unexpected`, followed by one line per difference (`DIFFERS`, `MISSING`, `UNEXPECTED`) as `<zip>: <entry>`. Composer itself prints a `> ...::compareBaseline` line before that. Errors start with `ERROR:` and name the fix.
+**Output and exit codes.** Neither command ever prompts. The first line of output is the verdict, `PARITY PASS` or `PARITY FAIL: <n> differing, <m> missing, <a> added, <k> unexpected`, followed by one line per difference (`DIFFERS`, `MISSING`, `ADDED`, `UNEXPECTED`) as `<zip>: <entry>`. `ADDED` is an entry that exists only in the build but inside a ZIP the baseline has; `UNEXPECTED` is a whole ZIP (or the diagnostics file) that exists only in the build. Both fail parity. Composer itself prints a `> ...::compareBaseline` line before that. Errors start with `ERROR:` and name the fix.
 
-| Exit code | Meaning |
+| Exit code (`ExitCodes`) | Meaning |
 |-----------|---------|
-| 0 | Parity (or baseline captured) |
-| 1 | Differences found |
-| 2 | Usage or setup error: unknown option, no baseline, non-empty baseline without `--force`, no build output, failed build |
+| 0 (`OK`) | Parity (or baseline captured) |
+| 1 (`FAILED`) | Differences found (`build`: build failed) |
+| 2 (`ERROR`) | Usage or setup error: unknown option, no baseline, non-empty baseline without `--force`, no build output, failed build |
 
 **Notes:**
 

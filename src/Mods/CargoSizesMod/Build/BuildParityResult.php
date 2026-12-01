@@ -10,7 +10,7 @@ namespace Mistralys\X4\Mods\CargoSizesMod;
 
 /**
  * Outcome of a {@see BuildParityComparator} run: which entries match
- * the baseline, which differ, and which are missing or unexpected.
+ * the baseline, which differ, and which are missing, added or unexpected.
  *
  * Entry names have the form `<zip key>: <entry path>`, for example
  * `cargo-size-aio-2x: content.xml`. A whole zip that exists on one
@@ -35,6 +35,11 @@ class BuildParityResult
      * @var string[]
      */
     private array $missing = array();
+
+    /**
+     * @var string[]
+     */
+    private array $added = array();
 
     /**
      * @var string[]
@@ -65,7 +70,15 @@ class BuildParityResult
     }
 
     /**
-     * Entry exists in the build but not in the baseline.
+     * Entry was added to a zip that exists in the baseline.
+     */
+    public function addAdded(string $name) : void
+    {
+        $this->added[] = $name;
+    }
+
+    /**
+     * Whole zip or file that exists in the build but not in the baseline.
      */
     public function addUnexpected(string $name) : void
     {
@@ -107,6 +120,14 @@ class BuildParityResult
     /**
      * @return string[]
      */
+    public function getAdded() : array
+    {
+        return $this->added;
+    }
+
+    /**
+     * @return string[]
+     */
     public function getUnexpected() : array
     {
         return $this->unexpected;
@@ -122,11 +143,11 @@ class BuildParityResult
 
     public function isParity() : bool
     {
-        return empty($this->differing) && empty($this->missing) && empty($this->unexpected);
+        return empty($this->differing) && empty($this->missing) && empty($this->added) && empty($this->unexpected);
     }
 
     /**
-     * One-line verdict: `PARITY PASS` or `PARITY FAIL: <n> differing, <m> missing, <k> unexpected`.
+     * One-line verdict: `PARITY PASS` or `PARITY FAIL: <n> differing, <m> missing, <a> added, <k> unexpected`.
      */
     public function getVerdict() : string
     {
@@ -135,9 +156,10 @@ class BuildParityResult
         }
 
         return sprintf(
-            'PARITY FAIL: %d differing, %d missing, %d unexpected',
+            'PARITY FAIL: %d differing, %d missing, %d added, %d unexpected',
             count($this->differing),
             count($this->missing),
+            count($this->added),
             count($this->unexpected)
         );
     }
@@ -160,6 +182,10 @@ class BuildParityResult
             $lines[] = 'MISSING    '.$name;
         }
 
+        foreach($this->added as $name) {
+            $lines[] = 'ADDED      '.$name;
+        }
+
         foreach($this->unexpected as $name) {
             $lines[] = 'UNEXPECTED '.$name;
         }
@@ -168,7 +194,7 @@ class BuildParityResult
     }
 
     /**
-     * @return array{matching:string[],differing:string[],missing:string[],unexpected:string[],allowed:string[]}
+     * @return array{matching:string[],differing:string[],missing:string[],added:string[],unexpected:string[],allowed:string[]}
      */
     public function toArray() : array
     {
@@ -176,6 +202,7 @@ class BuildParityResult
             'matching' => $this->matching,
             'differing' => $this->differing,
             'missing' => $this->missing,
+            'added' => $this->added,
             'unexpected' => $this->unexpected,
             'allowed' => $this->allowed
         );

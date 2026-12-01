@@ -17,10 +17,6 @@ namespace Mistralys\X4\Mods\CargoSizesMod;
  */
 class BaselineCommandResult
 {
-    public const EXIT_OK = 0;
-    public const EXIT_DIFFERENCES = 1;
-    public const EXIT_ERROR = 2;
-
     private int $exitCode;
 
     /**

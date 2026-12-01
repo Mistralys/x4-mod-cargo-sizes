@@ -118,6 +118,20 @@ class ShipDataServiceTest extends TestCase
     }
 
     /**
+     * Scrapper, tugboat and the exact-macro Minotaur Raider alias are
+     * transports; other bombers stay unclassified.
+     */
+    public function testMixedRoleShipsClassifiedAsTransport(): void
+    {
+        $method = new \ReflectionMethod(ShipDataService::class, 'determineShipType');
+
+        $this->assertSame('transport', $method->invoke($this->service, 'ship_pir_l_scrapper_01_macro'));
+        $this->assertSame('transport', $method->invoke($this->service, 'ship_gen_m_tugboat_01_a_macro'));
+        $this->assertSame('transport', $method->invoke($this->service, 'ship_arg_m_bomber_02_a_macro'));
+        $this->assertNull($method->invoke($this->service, 'ship_arg_m_bomber_01_a_macro'));
+    }
+
+    /**
      * Storage ships are transports (previously unclassified in the GUI).
      */
     public function testStorageMacroClassifiedAsTransport(): void

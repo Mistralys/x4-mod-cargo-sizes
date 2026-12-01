@@ -73,6 +73,36 @@ class ShipXMLFile extends BaseXMLFile
         return $this->getAllByName('connection');
     }
 
+    /**
+     * Gets the storage macro references of all `con_storage*`
+     * connections of the ship, in document order.
+     *
+     * @return string[]
+     */
+    public function getStorageMacroRefs() : array
+    {
+        $refs = array();
+
+        foreach($this->getConnections() as $connection)
+        {
+            if(!str_starts_with($connection->getAttribute('ref'), 'con_storage')) {
+                continue;
+            }
+
+            $macro = $connection->getElementsByTagName('macro')->item(0);
+            if($macro === null) {
+                continue;
+            }
+
+            $ref = $macro->getAttribute('ref');
+            if($ref !== '') {
+                $refs[] = $ref;
+            }
+        }
+
+        return $refs;
+    }
+
     public function getMass() : float
     {
         return (float)$this->requireFirstByTagName('physics')->getAttribute('mass');

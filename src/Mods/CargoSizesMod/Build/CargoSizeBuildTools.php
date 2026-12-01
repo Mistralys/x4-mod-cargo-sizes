@@ -25,9 +25,30 @@ use const Mistralys\X4\X4_EXTRACTED_CAT_FILES_FOLDER;
  */
 class CargoSizeBuildTools
 {
+    /**
+     * Composer entry point `build`. Ends the process with a nonzero
+     * exit code when the build fails, see {@see self::resolveExitCode()}.
+     */
     public static function build() : void
     {
-        self::runBuild();
+        $code = self::resolveExitCode(self::runBuild());
+
+        if($code !== ExitCodes::OK) {
+            exit($code);
+        }
+    }
+
+    /**
+     * Maps the result of a build to a process exit code. A build
+     * that failed with an exception (see {@see self::runBuild()})
+     * is reported as failed.
+     *
+     * @param bool $buildSucceeded
+     * @return int 0 on success, 1 on failure.
+     */
+    public static function resolveExitCode(bool $buildSucceeded) : int
+    {
+        return $buildSucceeded ? ExitCodes::OK : ExitCodes::FAILED;
     }
 
     /**
@@ -69,7 +90,7 @@ class CargoSizeBuildTools
     {
         self::init();
 
-        try
+        return self::executeBuild(static function () : void
         {
             $extractor = new CargoSizeExtractor(
                 FolderInfo::factory(X4_EXTRACTED_CAT_FILES_FOLDER),
@@ -78,6 +99,21 @@ class CargoSizeBuildTools
             );
 
             $extractor->extract(self::getConfig()->getMultipliers());
+        });
+    }
+
+    /**
+     * Runs the extraction and reports a failure: a {@see BaseException}
+     * thrown by it is displayed to the user instead of propagating.
+     *
+     * @param \Closure $extraction The extraction to run, takes no arguments.
+     * @return bool False when the extraction failed with an exception.
+     */
+    public static function executeBuild(\Closure $extraction) : bool
+    {
+        try
+        {
+            $extraction();
         }
         catch (BaseException $e)
         {
@@ -97,11 +133,11 @@ class CargoSizeBuildTools
     {
         echo $result->render();
 
-        if($result->getExitCode() === BaselineCommandResult::EXIT_ERROR) {
+        if($result->getExitCode() === ExitCodes::ERROR) {
             echo implode(PHP_EOL, BaselineCommand::getUsageLines()).PHP_EOL;
         }
 
-        if($result->getExitCode() !== BaselineCommandResult::EXIT_OK) {
+        if($result->getExitCode() !== ExitCodes::OK) {
             exit($result->getExitCode());
         }
     }

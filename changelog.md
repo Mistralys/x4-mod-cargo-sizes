@@ -1,9 +1,18 @@
 # Cargo Sizes Mod - Changelog
 
-## v3.2.1 - **WIP; UNRELEASED**
+## v3.3.0 - **WIP; UNRELEASED**
+- Ships: Added a standalone ZIP per multiplier for each specialty ship (Hyperion), e.g. `cargo-size-specialty-hyperion-4x`. Specialty ships are no longer part of the category ZIPs, so they only change when their own ZIP (or an AIO ZIP) is installed.
+- FOMOD: Each specialty ship (Hyperion) now has its own installer step with an "Unchanged" option and one option per multiplier. The step counter includes these steps.
+- Ships: The AIO ZIPs now also change the Hyperion. Do not combine an AIO ZIP with a specialty ZIP, as both change the same ship.
+- Core: Added a `specialtyShips` section to `config/ship-types.json` (Hyperion), loaded as `SpecialtyShip` objects with strict validation.
+- Core: Specialty ships are now discovered by exact macro and carried on `ShipResult` (`getSpecialtyID()`, `isSpecialty()`). A configured ship missing from the data set logs a warning; a present but unusable one raises error 178011.
+- Ships: Added the Astrid as a specialty ship with its own ZIP per multiplier and installer step.
+- Ships: The Teuta, Manticore and Minotaur Raider are now part of the transport ships (all sizes and ZIPs that include them); they were previously unchanged.
+- Core: Added a `macroAliases` section to `config/ship-types.json` to send a single ship, by its exact macro name, to a ship type. Checked before the keyword aliases.
 - Core: Ship types and keyword aliases are now defined in the shared `config/ship-types.json`; sizes are a shared constant.
 - GUI: Storage ships are now listed under the Transport type, matching the build output.
 - Core: Fixed garbled dash in the alias macro console message on Windows.
+- Core: Fixed ships sharing a storage macro (e.g. the Split and Argon carriers) missing their flight physics file in the standalone and all-in-one ZIPs.
 
 ## v3.2.0 for X4 v9.0 - New Ships
 - Ships: Added Xenon H to miner output group.

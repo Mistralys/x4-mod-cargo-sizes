@@ -62,7 +62,7 @@ class BuildParityComparatorTest extends TestCase
 
         $this->assertFalse($result->isParity());
         $this->assertSame(array('mod: mod/a.xml'), $result->getDiffering());
-        $this->assertSame('PARITY FAIL: 1 differing, 0 missing, 0 unexpected', $result->getVerdict());
+        $this->assertSame('PARITY FAIL: 1 differing, 0 missing, 0 added, 0 unexpected', $result->getVerdict());
         $this->assertSame(array('DIFFERS    mod: mod/a.xml'), $result->getDifferenceLines());
     }
 
@@ -75,8 +75,33 @@ class BuildParityComparatorTest extends TestCase
         $result = $this->compare();
 
         $this->assertSame(array('mod: mod/gone.xml'), $result->getMissing());
-        $this->assertSame(array('extra: extra_v3.2.1.zip', 'mod: mod/new.xml'), $this->sorted($result->getUnexpected()));
-        $this->assertStringContainsString('2 unexpected', $result->getVerdict());
+        $this->assertSame(array('mod: mod/new.xml'), $result->getAdded());
+        $this->assertSame(array('extra: extra_v3.2.1.zip'), $result->getUnexpected());
+        $this->assertSame('PARITY FAIL: 0 differing, 1 missing, 1 added, 1 unexpected', $result->getVerdict());
+    }
+
+    public function testEntryAddedToExistingZipIsAddedAndNewZipIsUnexpected(): void
+    {
+        $this->addBaselineZip('mod_v3.2.0.zip', array('mod/a.xml' => '<a/>'));
+        $this->addBuildZip('mod_v3.2.1.zip', array('mod/a.xml' => '<a/>', 'mod/new.xml' => '<n/>'));
+
+        $added = $this->compare();
+
+        $this->assertFalse($added->isParity());
+        $this->assertSame(array('mod: mod/new.xml'), $added->getAdded());
+        $this->assertSame(array(), $added->getUnexpected());
+        $this->assertSame(array('ADDED      mod: mod/new.xml'), $added->getDifferenceLines());
+
+        $this->addBuildZip('extra_v3.2.1.zip', array('extra/a.xml' => '<a/>'));
+
+        $unexpected = $this->compare();
+
+        $this->assertFalse($unexpected->isParity());
+        $this->assertSame(array('extra: extra_v3.2.1.zip'), $unexpected->getUnexpected());
+        $this->assertSame(
+            array('ADDED      mod: mod/new.xml', 'UNEXPECTED extra: extra_v3.2.1.zip'),
+            $unexpected->getDifferenceLines()
+        );
     }
 
     public function testMissingZipIsReported(): void
@@ -143,6 +168,36 @@ class BuildParityComparatorTest extends TestCase
         $this->assertSame(array('physics-diagnostics.txt'), $this->compare()->getDiffering());
     }
 
+    public function testDiagnosticsOnlyInBuildIsUnexpected(): void
+    {
+        $this->addBaselineZip('mod_v3.2.0.zip', array('mod/a.xml' => '<a/>'));
+        $this->addBuildZip('mod_v3.2.1.zip', array('mod/a.xml' => '<a/>'));
+
+        file_put_contents($this->buildDir.'/physics-diagnostics.txt', "Ship: A
+");
+
+        $result = $this->compare();
+
+        $this->assertSame(array('physics-diagnostics.txt'), $result->getUnexpected());
+        $this->assertFalse($result->isParity());
+        $this->assertSame('PARITY FAIL: 0 differing, 0 missing, 0 added, 1 unexpected', $result->getVerdict());
+    }
+
+    public function testDiagnosticsOnlyInBaselineIsMissing(): void
+    {
+        $this->addBaselineZip('mod_v3.2.0.zip', array('mod/a.xml' => '<a/>'));
+        $this->addBuildZip('mod_v3.2.1.zip', array('mod/a.xml' => '<a/>'));
+
+        file_put_contents($this->baselineDir.'/physics-diagnostics.txt', "Ship: A
+");
+
+        $result = $this->compare();
+
+        $this->assertSame(array('physics-diagnostics.txt'), $result->getMissing());
+        $this->assertFalse($result->isParity());
+        $this->assertSame('PARITY FAIL: 0 differing, 1 missing, 0 added, 0 unexpected', $result->getVerdict());
+    }
+
     public function testAllowListedEntryMayDifferInContent(): void
     {
         $this->addBaselineZip('mod_v3.2.0.zip', array('mod/random.xml' => 'Example: A', 'mod/a.xml' => '<a/>'));
@@ -166,7 +221,7 @@ class BuildParityComparatorTest extends TestCase
         $this->addBaselineZip('mod_v3.2.0.zip', array('mod/a.xml' => '<a/>'));
         $this->addBuildZip('mod_v3.2.1.zip', array('mod/random.xml' => 'Example: B', 'mod/a.xml' => '<a/>'));
 
-        $this->assertSame(array('mod: mod/random.xml'), $this->compare($allowList)->getUnexpected());
+        $this->assertSame(array('mod: mod/random.xml'), $this->compare($allowList)->getAdded());
     }
 
     public function testDefaultAllowListHasJustificationPerPattern(): void
@@ -202,7 +257,7 @@ class BuildParityComparatorTest extends TestCase
         $this->addBuildZip('mod_v3.2.1.zip', array('mod/a.xml' => '<a/>'));
 
         $this->assertSame(
-            array('matching' => array('mod: mod/a.xml'), 'differing' => array(), 'missing' => array(), 'unexpected' => array(), 'allowed' => array()),
+            array('matching' => array('mod: mod/a.xml'), 'differing' => array(), 'missing' => array(), 'added' => array(), 'unexpected' => array(), 'allowed' => array()),
             $this->compare()->toArray()
         );
     }
@@ -215,16 +270,6 @@ class BuildParityComparatorTest extends TestCase
     private function compare(?array $allowList = array()): BuildParityResult
     {
         return (new BuildParityComparator($this->baselineDir, $this->buildDir, $allowList))->compare();
-    }
-
-    /**
-     * @param string[] $values
-     * @return string[]
-     */
-    private function sorted(array $values): array
-    {
-        sort($values);
-        return $values;
     }
 
     /**

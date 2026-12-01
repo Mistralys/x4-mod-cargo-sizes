@@ -19,6 +19,8 @@ If you want more control over the cargo sizes, use the FOMOD installer version a
 
 For example, Transports (S) x2, Transports (M) x4, Mining Ships (L) x10, etc.
 
+[b]Specialty ships:[/b] Individual named ships such as the Hyperion and the Astrid are offered as separate downloads, one per cargo size. They are not part of the category selections, so the ship stays unchanged unless you install its own download. The FOMOD installer offers each of them as its own step, with an "Unchanged" option and one option per cargo size. The All-in-One versions also change these ships. Do not install an All-in-One version together with a specialty download, as both change the same ship.
+
 [color=#b6d7a8][size=3][b]Reference of cargo values 🔸[/b][/size][/color]
 
 {{CARGO_SIZES_REFERENCE}}

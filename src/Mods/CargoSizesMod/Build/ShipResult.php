@@ -21,13 +21,52 @@ class ShipResult
     private string $shipLabel;
     private ShipXMLFile $shipXMLFile;
     private CargoXMLFile $cargoXMLFile;
+    private ?SpecialtyShip $specialty;
 
-    public function __construct(string $shipLabel, string $shipType, ShipXMLFile $xmlFile, CargoXMLFile $cargoXMLFile)
+    /**
+     * @param string $shipLabel
+     * @param string $shipType Role key from {@see CargoSizeExtractor::SHIP_TYPES}, or
+     *                         {@see CargoSizeExtractor::SHIP_TYPE_SPECIALTY} for a specialty ship.
+     * @param ShipXMLFile $xmlFile
+     * @param CargoXMLFile $cargoXMLFile
+     * @param SpecialtyShip|null $specialty The specialty definition if this is an individually selectable ship.
+     */
+    public function __construct(
+        string $shipLabel,
+        string $shipType,
+        ShipXMLFile $xmlFile,
+        CargoXMLFile $cargoXMLFile,
+        ?SpecialtyShip $specialty = null
+    )
     {
+        if($specialty !== null) {
+            // A specialty is never carried under a category role.
+            $shipType = CargoSizeExtractor::SHIP_TYPE_SPECIALTY;
+        }
+
         $this->shipLabel = $shipLabel;
         $this->shipType = $shipType;
         $this->shipXMLFile = $xmlFile;
         $this->cargoXMLFile = $cargoXMLFile;
+        $this->specialty = $specialty;
+    }
+
+    /**
+     * @return string|null The specialty ID, or null for an ordinary category ship.
+     */
+    public function getSpecialtyID() : ?string
+    {
+        return $this->specialty?->getID();
+    }
+
+    public function isSpecialty() : bool
+    {
+        return $this->specialty !== null;
+    }
+
+    public function getSpecialty() : ?SpecialtyShip
+    {
+        return $this->specialty;
     }
 
     public function getShipXMLFile(): ShipXMLFile
@@ -82,6 +121,10 @@ class ShipResult
 
     public function getTypeLabel() : string
     {
+        if($this->specialty !== null) {
+            return $this->specialty->getLabel();
+        }
+
         return CargoSizeExtractor::SHIP_TYPES[$this->getShipType()]['label'] ?? 'Unknown';
     }
 

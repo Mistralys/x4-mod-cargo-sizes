@@ -178,12 +178,40 @@ class ReleaseNotesGenerator
         $lines[] = '';
         $lines[] = 'Choose your ZIP file for installing manually or via Vortex.';
         $lines[] = '';
-        $lines[] = 'AIO = All In One, with all supported ship types';
+        $lines[] = 'AIO = All In One, with all supported ship types, including the specialty ships';
         $lines[] = 'FOMOD = Installer to choose by ship type and size';
-        
+
+        $specialties = $this->getSpecialtyLabels();
+        if(!empty($specialties)) {
+            $lines[] = sprintf(
+                'Specialty ZIPs = Standalone ZIP per multiplier for a single named ship (%s). '.
+                'Specialty ships are not part of the category ZIPs, so a specialty ZIP can be combined with them. '.
+                'Do not install it together with an AIO ZIP, as both change the same ship.',
+                implode(', ', $specialties)
+            );
+        }
+
         return implode("\n", $lines);
     }
     
+    /**
+     * @return string[] Sorted, unique labels of the specialty ships in the build.
+     */
+    private function getSpecialtyLabels(): array
+    {
+        $labels = array();
+
+        foreach ($this->shipResults as $ship) {
+            if ($ship->isSpecialty()) {
+                $labels[$ship->getTypeLabel()] = $ship->getTypeLabel();
+            }
+        }
+
+        natcasesort($labels);
+
+        return array_values($labels);
+    }
+
     /**
      * Generates a Markdown comparison table showing cargo changes
      * for a randomly-selected transport ship across all multipliers.

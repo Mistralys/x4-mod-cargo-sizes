@@ -20,6 +20,7 @@ use Mistralys\X4\ExtractedData\DataFolders;
 use Mistralys\X4\ExtractedData\X4GameInfo;
 use Mistralys\X4\Game\X4Game;
 use Mistralys\X4\Mods\CargoSizesMod\Build\BuildConfig;
+use Mistralys\X4\Mods\CargoSizesMod\Build\SpecialtyStorageValidator;
 use Mistralys\X4\Mods\CargoSizesMod\FOMOD\FomodWriter;
 use Mistralys\X4\Mods\CargoSizesMod\Output\DiagnosticsLogger;
 use Mistralys\X4\Mods\CargoSizesMod\Output\FlightMechanicsOverrideFile;
@@ -45,6 +46,14 @@ class CargoSizeExtractor
     public const string SHIP_TYPE_MINER = 'miner';
     public const string SHIP_TYPE_AUXILIARY = 'resupplier';
     public const string SHIP_TYPE_CARRIER = 'carrier';
+
+    /**
+     * Ship type value carried by specialty ships. It is deliberately not
+     * a key of {@see self::SHIP_TYPES}: a specialty is identified by
+     * {@see ShipResult::getSpecialtyID()}, never by a role.
+     */
+    public const string SHIP_TYPE_SPECIALTY = 'specialty';
+    public const string SPECIALTY_TYPE_LABEL = 'Specialty ships';
 
     public const string HOMEPAGE_URL = 'https://github.com/Mistralys/x4-mod-cargo-sizes';
     public const string MOD_PREFIX = 'cargo-size';
@@ -115,6 +124,8 @@ class CargoSizeExtractor
 
     private BuildConfig $buildConfig;
 
+    private ?ShipTypeConfig $shipTypeConfig = null;
+
     public function __construct(FolderInfo $extractedDataFolder, FolderInfo $outputFolder, BuildConfig $buildConfig)
     {
         $this->outputFolder = $outputFolder;
@@ -156,9 +167,10 @@ class CargoSizeExtractor
 
         $this->analyzeCargoMacros();
         $this->analyzeShipMacros();
+
+        // Must run before writeFiles(), which deletes the previous build.
+        $this->validateSpecialtyStorage();
         $this->writeFiles();
-        Console::nl();
-        Console::line1('DEBUG: writeFiles() completed successfully');
         Console::nl();
         
         // Write diagnostics report to build folder
@@ -291,7 +303,13 @@ class CargoSizeExtractor
 
         foreach($this->results as $result)
         {
-            $type = $result->getTypeLabel().' '.strtoupper($result->getSize());
+            if($result->isSpecialty()) {
+                // A named ship, not a role: the heading must not suggest a role.
+                $type = sprintf('Specialty ship: %s (%s)', $result->getTypeLabel(), strtoupper($result->getSize()));
+            } else {
+                $type = $result->getTypeLabel().' '.strtoupper($result->getSize());
+            }
+
             if(!isset($categorized[$type])) {
                 $categorized[$type] = array();
             }
@@ -317,6 +335,13 @@ class CargoSizeExtractor
 
         foreach ($this->results as $result)
         {
+            // Specialty ships are owned by their own standalone ZIP (plus AIO),
+            // never by a category ZIP, so that "Unchanged" stays unchanged.
+            if($result->isSpecialty()) {
+                $this->writeFilesForSpecialty($baseFolder, $multiplier, $result);
+                continue;
+            }
+
             foreach(array_keys(self::SHIP_TYPES) as $shipType)
             {
                 if($result->getShipType() !== $shipType) {
@@ -334,6 +359,35 @@ class CargoSizeExtractor
 
         Console::line1('Done.');
         Console::nl();
+    }
+
+    /**
+     * Builds the ZIP key of a specialty ship's standalone package.
+     */
+    public static function getSpecialtyZipKey(string $specialtyID, int|float $multiplier) : string
+    {
+        return sprintf('specialty-%s-%sx', $specialtyID, $multiplier);
+    }
+
+    private function writeFilesForSpecialty(FolderInfo $baseFolder, int|float $multiplier, ShipResult $result) : void
+    {
+        $specialty = $result->getSpecialty();
+
+        if($specialty === null) {
+            return;
+        }
+
+        $typeKey = self::getSpecialtyZipKey($specialty->getID(), $multiplier);
+
+        $placeholders = array($specialty->getLabel(), $multiplier);
+        $this->keyNames[$typeKey] = new Translation(Translation::TYPE_NAME_SPECIALTY, $placeholders);
+        $this->keyDescriptions[$typeKey] = new Translation(Translation::TYPE_DESCR_SPECIALTY, $placeholders);
+
+        if(!isset($this->zips[$typeKey])) {
+            $this->zips[$typeKey] = array();
+        }
+
+        $this->writeShipFiles($typeKey, $baseFolder, $multiplier, $result);
     }
 
     private function getShipTypeDescription(string $shipType, $multiplier) : Translation
@@ -435,10 +489,17 @@ class CargoSizeExtractor
     {
         $this->zips[$typeKey][$file->getID()] = $file;
 
-        // Add it to the AIO ZIP as well
+        // Add it to the AIO ZIP as well (keyed by ID, so exactly once)
         $this->zips[$this->multiplierKey][$file->getID()] = $file;
 
-        FileCollection::create($file->getShipType(), $file->getShipSize(), $multiplier)->addFile($file);
+        // Specialty ships have their own FOMOD collection (one per ship and
+        // multiplier): they must never end up in a category step folder.
+        $specialty = $file->getSpecialty();
+        if($specialty !== null) {
+            FileCollection::createSpecialty($specialty, $file->getShipSize(), $multiplier)->addFile($file);
+        } else {
+            FileCollection::create($file->getShipType(), $file->getShipSize(), $multiplier)->addFile($file);
+        }
     }
 
     private function writeZIPFiles(FolderInfo $baseFolder) : void
@@ -521,12 +582,39 @@ TXT;
             return 'auxiliary';
         }
 
+        // Specialty ships and unknown values are passed through unchanged
         return $shipType;
+    }
+
+    /**
+     * Overrides the ship type configuration, which defaults to the
+     * global instance. Mainly intended for tests and custom builds.
+     */
+    public function setShipTypeConfig(ShipTypeConfig $config) : self
+    {
+        $this->shipTypeConfig = $config;
+        return $this;
+    }
+
+    private function getShipTypeConfig() : ShipTypeConfig
+    {
+        return $this->shipTypeConfig ?? ShipTypeConfig::getInstance();
+    }
+
+    private function findSpecialty(string $macroName) : ?SpecialtyShip
+    {
+        foreach($this->getShipTypeConfig()->getSpecialtyShips() as $specialty) {
+            if($specialty->matchesMacro($macroName)) {
+                return $specialty;
+            }
+        }
+
+        return null;
     }
 
     private function resolveShipType(string $macroName) : ?string
     {
-        return ShipTypeConfig::getInstance()->resolveMacroKeyword($macroName);
+        return $this->getShipTypeConfig()->resolveMacroKeyword($macroName);
     }
 
     private function analyzeShipMacros() : void
@@ -537,8 +625,109 @@ TXT;
             $this->analyzeShipMacro($shipMacro);
         }
 
+        $this->checkSpecialtyShips();
+
         Console::line1('Done, found %s ship macros.', count($this->results));
         Console::nl();
+    }
+
+    /**
+     * Verifies that every present specialty ship owns its storage
+     * exclusively, and reports the aliases it owns and any broken
+     * alias targets to the console and the diagnostics.
+     *
+     * @throws CargoSizeException
+     */
+    private function validateSpecialtyStorage() : void
+    {
+        Console::header('Validate specialty storage');
+
+        $validator = new SpecialtyStorageValidator(
+            $this->getShipMacros(),
+            $this->storageAliases,
+            $this->getShipTypeConfig()->getSpecialtyShips()
+        );
+
+        try {
+            $validator->validate();
+        } finally {
+            foreach($validator->getOwnedAliases() as $owned) {
+                Console::line2(
+                    'Alias macro [%s] is owned by specialty ship [%s] - not emitted separately.',
+                    $owned['alias'],
+                    $owned['specialtyID']
+                );
+                $this->diagnosticsLogger?->logOwnedAlias($owned['alias'], $owned['specialtyID'], $owned['specialtyMacro']);
+            }
+
+            foreach($validator->getWarnings() as $warning) {
+                Console::line2('WARNING | %s', $warning);
+                $this->diagnosticsLogger?->addAliasWarning($warning);
+            }
+        }
+
+        Console::line1('Done.');
+        Console::nl();
+    }
+
+    /**
+     * Verifies that every configured specialty ship produced a result.
+     * A ship that is absent from the data set only triggers a warning
+     * (no step, no ZIP); a ship that is present but unusable is an error.
+     *
+     * @throws CargoSizeException
+     */
+    private function checkSpecialtyShips() : void
+    {
+        $found = array();
+        foreach($this->results as $result) {
+            if($result->isSpecialty()) {
+                $found[(string)$result->getSpecialtyID()] = true;
+            }
+        }
+
+        foreach($this->getShipTypeConfig()->getSpecialtyShips() as $specialty)
+        {
+            if(isset($found[$specialty->getID()])) {
+                continue;
+            }
+
+            $present = false;
+            foreach($this->getShipMacros() as $macro) {
+                if($specialty->matchesMacro($macro->getMacroName())) {
+                    $present = true;
+                    break;
+                }
+            }
+
+            if(!$present) {
+                Console::line2(
+                    'WARNING | Specialty ship [%s] (macro [%s]) not found in the data set - skipping.',
+                    $specialty->getID(),
+                    $specialty->getMacroName()
+                );
+                continue;
+            }
+
+            throw $this->createSpecialtyError(
+                $specialty,
+                'its macro is an XML alias and has no data of its own'
+            );
+        }
+    }
+
+    private function createSpecialtyError(SpecialtyShip $specialty, string $reason) : CargoSizeException
+    {
+        return new CargoSizeException(
+            sprintf(
+                'Specialty ship [%s] (macro [%s]) is present but unusable: %s.',
+                $specialty->getID(),
+                $specialty->getMacroName(),
+                $reason
+            ),
+            '',
+            CargoSizeException::ERROR_SPECIALTY_SHIP_INCOMPLETE
+        );
     }
 
     private function addMessage(string $message, ...$args) : void
@@ -559,20 +748,39 @@ TXT;
             return;
         }
 
-        $shipType = $this->resolveShipType($macroName);
-        if($shipType === null) {
-            $this->addMessage('Unsupported ship type in [%s]', $macroName);
-            return;
+        // Specialties are matched by exact macro before the broad role
+        // lookup, so that their keyword never needs to be a supported role.
+        $specialty = $this->findSpecialty($macroName);
+
+        if($specialty !== null) {
+            $shipType = self::SHIP_TYPE_SPECIALTY;
+        } else {
+            $shipType = $this->resolveShipType($macroName);
+            if($shipType === null) {
+                $this->addMessage('Unsupported ship type in [%s]', $macroName);
+                return;
+            }
         }
 
         $cargoMacroID = $this->resolveCargoConnection($shipXMLFile);
         if ($cargoMacroID === null) {
+            if($specialty !== null) {
+                throw $this->createSpecialtyError($specialty, 'no cargo connection found');
+            }
+
             $this->addMessage('No cargo connection found in [%s].', $macroName);
             return;
         }
 
         if(!isset($this->cargoMacros[$cargoMacroID])) {
-            $this->addMessage('No cargo macro found in [%s]. Expected macro [%s] but it does not exist.', $cargoMacroID);
+            if($specialty !== null) {
+                throw $this->createSpecialtyError(
+                    $specialty,
+                    sprintf('expected cargo macro [%s] does not exist', $cargoMacroID)
+                );
+            }
+
+            $this->addMessage('No cargo macro found in [%s]. Expected macro [%s] but it does not exist.', $macroName, $cargoMacroID);
             return;
         }
 
@@ -580,6 +788,10 @@ TXT;
 
         $label = $this->resolveShipLabel($shipXMLFile);
         if(empty($label)) {
+            if($specialty !== null) {
+                throw $this->createSpecialtyError($specialty, 'no ship label found');
+            }
+
             $this->addMessage('No ship label found for [%s].', $macroName);
             return;
         }
@@ -590,21 +802,14 @@ TXT;
             $label,
             $shipType,
             $shipXMLFile,
-            $cargoXMLFile
+            $cargoXMLFile,
+            $specialty
         );
     }
 
     public function resolveCargoConnection(ShipXMLFile $xml) : ?string
     {
-        foreach($xml->getConnections() as $connection) {
-            $ref = $connection->getAttribute('ref');
-            if(str_starts_with($ref, 'con_storage')) {
-                return $connection->getElementsByTagName('macro')->item(0)
-                    ->getAttribute('ref');
-            }
-        }
-
-        return null;
+        return $xml->getStorageMacroRefs()[0] ?? null;
     }
 
     private function resolveShipLabel(ShipXMLFile $xml) : string
@@ -707,6 +912,15 @@ TXT;
     }
 
 
+    /**
+     * Every storage macro found, with its alias target (or null).
+     * Unlike {@see self::$cargoMacros} this includes alias macros and
+     * macros without cargo, as they matter for storage exclusivity.
+     *
+     * @var array<string,string|null>
+     */
+    private array $storageAliases = array();
+
     private function analyzeCargoMacro(FileInfo $file, DataFolder $dataFolder) : void
     {
         if(!str_starts_with($file->getBaseName(), 'storage_')) {
@@ -715,6 +929,8 @@ TXT;
 
         $macro = new CargoXMLFile($file, $dataFolder);
         $macroName = $macro->getMacroName();
+
+        $this->storageAliases[$macroName] = $macro->getAliasName();
 
         if(!$macro->isGenericStorage()) {
             Console::line2('SKIP | Not a cargo macro in [%s]', $macroName);
@@ -770,6 +986,10 @@ TXT;
     {
         if(isset(self::SHIP_TYPES[$shipType])) {
             return self::SHIP_TYPES[$shipType]['label'];
+        }
+
+        if($shipType === self::SHIP_TYPE_SPECIALTY) {
+            return self::SPECIALTY_TYPE_LABEL;
         }
 
         foreach(array_keys(self::SHIP_TYPES) as $rawType) {

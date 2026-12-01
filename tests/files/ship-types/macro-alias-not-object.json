@@ -1,0 +1,16 @@
+{
+  "types": {
+    "transport": {
+      "label": "Transport ships",
+      "primaryKeyword": "trans",
+      "macroKeywords": ["trans"]
+    },
+    "mining": {
+      "label": "Mining ships",
+      "primaryKeyword": "miner",
+      "macroKeywords": ["miner"]
+    }
+  },
+  "keywordAliases": {"bomber": "mining"},
+  "macroAliases": ["ship_xxx_m_bomber_02_a_macro"]
+}

@@ -13,6 +13,7 @@ namespace CargoSizesModTests;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeException;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeExtractor;
 use Mistralys\X4\Mods\CargoSizesMod\ShipTypeConfig;
+use Mistralys\X4\Mods\CargoSizesMod\SpecialtyShip;
 use PHPUnit\Framework\TestCase;
 
 class ShipTypeConfigTest extends TestCase
@@ -215,5 +216,185 @@ class ShipTypeConfigTest extends TestCase
 
         $this->assertNull($config->resolveType('ship_arg_l_TRANS_01_a_macro'));
         $this->assertNull($config->resolveMacroKeyword('ship_arg_l_TRANS_01_a_macro'));
+    }
+
+    public function testDefaultConfigSpecialtyShips(): void
+    {
+        $ships = ShipTypeConfig::getInstance()->getSpecialtyShips();
+
+        $ids = array_map(static fn(SpecialtyShip $ship) : string => $ship->getID(), $ships);
+        $this->assertSame(array('hyperion', 'astrid'), $ids);
+
+        $this->assertSame('Hyperion', $ships[0]->getLabel());
+        $this->assertSame('ship_par_l_expeditionary_01_a_macro', $ships[0]->getMacroName());
+        $this->assertSame('Astrid', $ships[1]->getLabel());
+        $this->assertSame('ship_gen_m_yacht_01_a_macro', $ships[1]->getMacroName());
+    }
+
+    public function testAstridIsASpecialtyAndNotATransport(): void
+    {
+        $config = ShipTypeConfig::getInstance();
+
+        $this->assertNull($config->resolveType('ship_gen_m_yacht_01_a_macro'));
+        $this->assertNull($config->resolveMacroKeyword('ship_gen_m_yacht_01_a_macro'));
+    }
+
+    public function testDefaultConfigAddsMixedRoleShipsToTransport(): void
+    {
+        $config = ShipTypeConfig::getInstance();
+
+        $macros = array(
+            'ship_pir_l_scrapper_01_macro',     // Teuta, keyword alias
+            'ship_gen_m_tugboat_01_a_macro',    // Manticore, keyword alias
+            'ship_arg_m_bomber_02_a_macro'      // Minotaur Raider, macro alias
+        );
+
+        foreach($macros as $macro) {
+            $this->assertSame('transport', $config->resolveType($macro), $macro);
+            $this->assertSame('trans', $config->resolveMacroKeyword($macro), $macro);
+        }
+    }
+
+    public function testMacroAliasDoesNotCatchOtherBombers(): void
+    {
+        $config = ShipTypeConfig::getInstance();
+
+        $this->assertNull($config->resolveType('ship_arg_m_bomber_01_a_macro'));
+        $this->assertNull($config->resolveType('ship_arg_m_bomber_01_b_macro'));
+        $this->assertNull($config->resolveType('ship_tel_m_bomber_01_a_macro'));
+        $this->assertNull($config->resolveType('ship_arg_m_bomber_02_b_macro'));
+        $this->assertNull($config->resolveMacroKeyword('ship_arg_m_bomber_01_a_macro'));
+    }
+
+    public function testMacroAliasIsCheckedBeforeKeywordAliases(): void
+    {
+        $config = ShipTypeConfig::createFromFile(self::FIXTURES.'macro-alias-valid.json');
+
+        // The "bomber" keyword alias targets mining; the exact macro alias wins.
+        $this->assertSame('transport', $config->resolveType('ship_xxx_m_bomber_02_a_macro'));
+        $this->assertSame('trans', $config->resolveMacroKeyword('ship_xxx_m_bomber_02_a_macro'));
+        $this->assertSame('mining', $config->resolveType('ship_xxx_m_bomber_01_a_macro'));
+        $this->assertSame('miner', $config->resolveMacroKeyword('ship_xxx_m_bomber_01_a_macro'));
+    }
+
+    public function testEmptyMacroAliasesIsValid(): void
+    {
+        $config = ShipTypeConfig::createFromFile(self::FIXTURES.'macro-alias-empty.json');
+
+        $this->assertSame('mining', $config->resolveType('ship_xxx_m_bomber_02_a_macro'));
+    }
+
+    public function testAbsentMacroAliasesIsValid(): void
+    {
+        $config = ShipTypeConfig::createFromFile(self::FIXTURES.'empty-aliases.json');
+
+        $this->assertNull($config->resolveType('ship_xxx_m_bomber_02_a_macro'));
+    }
+
+    /**
+     * @return array<string,array{string,string}>
+     */
+    public static function invalidMacroAliasProvider() : array
+    {
+        return array(
+            'undefined target' => array('macro-alias-invalid-target.json', 'targets an undefined ship type'),
+            'non-string target' => array('macro-alias-non-string-target.json', 'targets an undefined ship type'),
+            'invalid macro name' => array('macro-alias-invalid-macro.json', 'not a valid macro name'),
+            'not an object' => array('macro-alias-not-object.json', 'must be an object')
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidMacroAliasProvider')]
+    public function testInvalidMacroAliasesThrow(string $fixture, string $reason): void
+    {
+        try {
+            ShipTypeConfig::createFromFile(self::FIXTURES.$fixture);
+        } catch (CargoSizeException $e) {
+            $this->assertSame(CargoSizeException::ERROR_INVALID_CONFIG, $e->getCode());
+            $this->assertStringContainsString($reason, $e->getMessage());
+            $this->assertStringContainsString($fixture, $e->getMessage());
+            return;
+        }
+
+        $this->fail('Invalid macroAliases must be rejected: '.$fixture);
+    }
+
+    public function testSpecialtyMacroMatchingIsExact(): void
+    {
+        $ship = ShipTypeConfig::createFromFile(self::FIXTURES.'specialty-one.json')->getSpecialtyShips()[0];
+
+        $this->assertTrue($ship->matchesMacro('ship_par_l_expeditionary_01_a_macro'));
+        $this->assertFalse($ship->matchesMacro('ship_par_l_expeditionary_01_b_macro'));
+        $this->assertFalse($ship->matchesMacro('ship_par_l_expeditionary_01_a'));
+        $this->assertFalse($ship->matchesMacro('ship_arg_l_expeditionary_01_a_macro'));
+    }
+
+    public function testSpecialtyDoesNotChangeTypeApis(): void
+    {
+        $config = ShipTypeConfig::createFromFile(self::FIXTURES.'specialty-one.json');
+
+        $this->assertSame(array('transport'), $config->getTypeNames());
+        $this->assertSame(array(array('type' => 'transport', 'label' => 'Transport ships')), $config->getTypes());
+        $this->assertNull($config->resolveType('ship_par_l_expeditionary_01_a_macro'));
+        $this->assertNull($config->resolveMacroKeyword('ship_par_l_expeditionary_01_a_macro'));
+    }
+
+    public function testTwoSpecialtiesLoadInOrder(): void
+    {
+        $ships = ShipTypeConfig::createFromFile(self::FIXTURES.'specialty-two.json')->getSpecialtyShips();
+
+        $this->assertCount(2, $ships);
+        $this->assertSame('hyperion', $ships[0]->getID());
+        $this->assertSame('nomad', $ships[1]->getID());
+        $this->assertSame('ship_par_l_expeditionary_02_a_macro', $ships[1]->getMacroName());
+    }
+
+    public function testEmptyOrAbsentSpecialtiesYieldEmptyList(): void
+    {
+        $this->assertSame(array(), ShipTypeConfig::createFromFile(self::FIXTURES.'specialty-empty.json')->getSpecialtyShips());
+        $this->assertSame(array(), ShipTypeConfig::createFromFile(self::FIXTURES.'specialty-absent.json')->getSpecialtyShips());
+    }
+
+    /**
+     * @return array<string,array{0:string,1:string}> Fixture name => expected message fragment.
+     */
+    public static function invalidSpecialtyProvider(): array
+    {
+        return array(
+            'uppercase ID' => array('specialty-invalid-id-uppercase', 'Invalid specialty ship ID'),
+            'unsafe ID' => array('specialty-invalid-id-unsafe', 'Invalid specialty ship ID'),
+            'missing ID' => array('specialty-missing-id', 'needs string values'),
+            'empty label' => array('specialty-empty-label', 'has no label'),
+            'invalid macro' => array('specialty-invalid-macro', 'invalid macro name'),
+            'empty macro' => array('specialty-empty-macro', 'invalid macro name'),
+            'duplicate ID' => array('specialty-duplicate-id', 'Duplicate specialty ship ID'),
+            'duplicate macro' => array('specialty-duplicate-macro', 'share the macro'),
+            'role key collision' => array('specialty-role-key-collision', 'collides'),
+            'aio collision' => array('specialty-aio-collision', 'collides'),
+            'not a list' => array('specialty-not-a-list', 'must be a list'),
+            'non-object entry' => array('specialty-non-object-entry', 'must be an object'),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidSpecialtyProvider')]
+    public function testInvalidSpecialtyThrows(string $fixture, string $fragment): void
+    {
+        try {
+            ShipTypeConfig::createFromFile(self::FIXTURES.$fixture.'.json');
+        } catch (CargoSizeException $e) {
+            $this->assertSame(CargoSizeException::ERROR_INVALID_CONFIG, $e->getCode());
+            $this->assertStringContainsString($fragment, $e->getMessage());
+            $this->assertStringContainsString($fixture.'.json', $e->getMessage());
+            return;
+        }
+
+        $this->fail('Fixture ['.$fixture.'] must be rejected.');
+    }
+
+    public function testSpecialtyShipRejectsInvalidValuesDirectly(): void
+    {
+        $this->expectException(CargoSizeException::class);
+
+        new SpecialtyShip('Bad ID', 'Label', 'ship_macro');
     }
 }

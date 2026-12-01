@@ -1,7 +1,7 @@
 # Tech Stack & Architectural Patterns
 
-> **Version:** 1.6
-> **Last Updated:** November 22, 2026
+> **Version:** 1.8
+> **Last Updated:** December 1, 2026
 > **Purpose:** Defines runtime environment, dependencies, and architectural patterns
 
 ---
@@ -77,7 +77,9 @@ $extractor->extract([2, 4, 8, 10]); // multipliers
 
 **Shared Config Pattern (Ship Types):**
 
-Ship type definitions (labels, macro keywords, an explicit `primaryKeyword` per type, and keyword aliases such as `scavenger` and `terraformer`) live in `config/ship-types.json` and are read through `ShipTypeConfig` (`getInstance()`). The CLI (`CargoSizeExtractor::resolveShipType()`) uses `resolveMacroKeyword()`; the GUI backend (`ShipDataService`) uses `resolveType()`. Ship sizes are the closed constant `ShipTypeConfig::SIZES`, not data.
+Ship type definitions (labels, macro keywords, an explicit `primaryKeyword` per type, keyword aliases such as `scavenger` and `terraformer`, and exact-macro `macroAliases`) live in `config/ship-types.json` and are read through `ShipTypeConfig` (`getInstance()`). The CLI (`CargoSizeExtractor::resolveShipType()`) uses `resolveMacroKeyword()`; the GUI backend (`ShipDataService`) uses `resolveType()`. Ship sizes are the closed constant `ShipTypeConfig::SIZES`, not data.
+
+The same file holds an ordered `specialtyShips` list (`id`, `label`, exact `macro`) for individually selectable ships such as Hyperion. `ShipTypeConfig::getSpecialtyShips()` returns them as validated `SpecialtyShip` value objects; it does not affect `resolveType()` / `resolveMacroKeyword()`. An empty or absent list is valid.
 
 Pure alias macros (those with an `alias=` attribute in their `<macro>` element and no `<physics>` element) are skipped entirely during extraction. The game resolves alias inheritance automatically, so the referenced macro's mod overrides cover the alias variant.
 
@@ -459,6 +461,8 @@ mod-name-vX.X.X-for-vX.X/
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.8 | Dec 1, 2026 | Shared Config Pattern extended with exact-macro `macroAliases`. |
+| 1.7 | Nov 30, 2026 | Shared Config Pattern extended with the `specialtyShips` list and `SpecialtyShip` |
 | 1.6 | Nov 22, 2026 | Added Build Parity Check section and the `build:baseline` / `build:parity` Composer scripts; Shared Config Pattern re-verified against the final code (unchanged). |
 | 1.5 | Nov 22, 2026 | Replaced Ship Type Alias Mapping table with Shared Config Pattern (`config/ship-types.json` + `ShipTypeConfig`) |
 | 1.4 | Jun 12, 2026 | Added Ship Type Alias Mapping table and alias macro skip rule to Extractor-Builder Pattern |

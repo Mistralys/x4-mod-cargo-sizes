@@ -9,6 +9,7 @@ use Mistralys\X4\Mods\CargoSizesMod\BaseOverrideFile;
 use Mistralys\X4\Mods\CargoSizesMod\Build\BuildConfig;
 use Mistralys\X4\Mods\CargoSizesMod\CargoSizeExtractor;
 use Mistralys\X4\Mods\CargoSizesMod\Console;
+use Mistralys\X4\Mods\CargoSizesMod\SpecialtyShip;
 use Mistralys\X4\Mods\CargoSizesMod\StorageOverrideFile;
 
 class FileCollection
@@ -18,8 +19,15 @@ class FileCollection
     public private(set) int|float $multiplier;
     public private(set) string $id;
 
-    private function __construct(string $id, string $shipType, string $shipSize, int|float $multiplier)
+    /**
+     * The specialty ship this collection belongs to, or `null`
+     * for the role-based category collections.
+     */
+    public private(set) ?SpecialtyShip $specialty;
+
+    private function __construct(string $id, string $shipType, string $shipSize, int|float $multiplier, ?SpecialtyShip $specialty = null)
     {
+        $this->specialty = $specialty;
         $this->id = $id;
         $this->shipType = $shipType;
         $this->shipSize = $shipSize;
@@ -38,15 +46,50 @@ class FileCollection
     }
 
     /**
+     * Gets the role-based category collections (no specialty ships),
+     * sorted by step label.
+     *
      * @return FileCollection[]
      */
     public static function getInstances(): array
     {
-        uasort(self::$instances, static function(FileCollection $a, FileCollection $b) : int {
-            return strnatcasecmp($a->getStepLabel(), $b->getStepLabel());
+        return self::sortedInstances(false);
+    }
+
+    /**
+     * Gets the specialty ship collections, sorted by ship label.
+     *
+     * @return FileCollection[]
+     */
+    public static function getSpecialtyInstances() : array
+    {
+        return self::sortedInstances(true);
+    }
+
+    /**
+     * @param bool $specialty Whether to return the specialty or the category collections.
+     * @return FileCollection[]
+     */
+    private static function sortedInstances(bool $specialty) : array
+    {
+        $instances = array_filter(
+            self::$instances,
+            static fn(FileCollection $instance) : bool => $instance->isSpecialty() === $specialty
+        );
+
+        uasort($instances, static function(FileCollection $a, FileCollection $b) : int {
+            $result = strnatcasecmp($a->getStepLabel(), $b->getStepLabel());
+
+            // Specialty labels are free text: fall back to the ID so
+            // that the order is deterministic.
+            if($result === 0 && $a->isSpecialty()) {
+                $result = strcmp($a->getSpecialtyID(), $b->getSpecialtyID());
+            }
+
+            return $result;
         });
 
-        return array_values(self::$instances);
+        return array_values($instances);
     }
 
     /**
@@ -62,7 +105,7 @@ class FileCollection
             '%s-%s-%s',
             $shipType,
             $size,
-            str_replace('.', '', (string)$multiplier)
+            self::normalizeMultiplierForID($multiplier)
         );
 
         if(!isset(self::$instances[$id])) {
@@ -70,6 +113,37 @@ class FileCollection
         }
 
         return self::$instances[$id];
+    }
+
+    /**
+     * Creates (or returns) the collection of a single specialty ship
+     * for a multiplier. Specialty collections are independent of the
+     * category collections: they never share files with them.
+     */
+    public static function createSpecialty(SpecialtyShip $specialty, string $size, float|int $multiplier) : self
+    {
+        $id = sprintf(
+            'specialty-%s-%s-%s',
+            $specialty->getID(),
+            $size,
+            self::normalizeMultiplierForID($multiplier)
+        );
+
+        if(!isset(self::$instances[$id])) {
+            self::$instances[$id] = new self($id, CargoSizeExtractor::SHIP_TYPE_SPECIALTY, $size, $multiplier, $specialty);
+        }
+
+        return self::$instances[$id];
+    }
+
+    /**
+     * Converts a multiplier into an ID-safe string in which the
+     * decimal point is kept as a separator, so that `1.5` and `15`
+     * can never produce the same ID.
+     */
+    private static function normalizeMultiplierForID(int|float $multiplier) : string
+    {
+        return str_replace('.', '_', (string)$multiplier);
     }
 
     /**
@@ -93,8 +167,22 @@ class FileCollection
         return $this->id;
     }
 
+    public function isSpecialty() : bool
+    {
+        return $this->specialty !== null;
+    }
+
+    public function getSpecialtyID() : string
+    {
+        return $this->specialty?->getID() ?? '';
+    }
+
     public function getStepLabel() : string
     {
+        if($this->specialty !== null) {
+            return $this->specialty->getLabel();
+        }
+
         return sprintf(
             '%s (%s)',
             CargoSizeExtractor::getTypeLabel($this->getShipType()),
@@ -109,12 +197,20 @@ class FileCollection
 
     public function getPluginDescription() : string
     {
-        $description = sprintf(
-            'Increases the cargo size for %1$s-sized %2$s by x%3$s.',
-            strtoupper($this->getShipSize()),
-            $this->getShipTypeLabel(),
-            $this->getMultiplier()
-        );
+        if($this->specialty !== null) {
+            $description = sprintf(
+                'Increases the cargo size of the %1$s by x%2$s.',
+                $this->specialty->getLabel(),
+                $this->getMultiplier()
+            );
+        } else {
+            $description = sprintf(
+                'Increases the cargo size for %1$s-sized %2$s by x%3$s.',
+                strtoupper($this->getShipSize()),
+                $this->getShipTypeLabel(),
+                $this->getMultiplier()
+            );
+        }
 
         $example = $this->getExampleShipDescription();
         if ($example !== '') {
@@ -151,7 +247,8 @@ class FileCollection
 
         // Prefer the deterministically configured ship if available.
         $example = null;
-        if (self::$buildConfig !== null) {
+        // Specialty collections hold one named ship and have no configured example.
+        if (self::$buildConfig !== null && $this->specialty === null) {
             $label = self::$buildConfig->getExampleShip($this->shipType, $this->shipSize);
             if ($label !== '') {
                 foreach ($storageFiles as $file) {
@@ -178,6 +275,17 @@ class FileCollection
 
     public function getInputFolderName() : string
     {
+        // The dot of fractional multipliers is kept, so `x1.5` and `x15`
+        // never share a folder. The "specialty-" prefix cannot collide
+        // with a category folder, which starts with a normalized type.
+        if($this->specialty !== null) {
+            return sprintf(
+                'specialty-%s_x%s',
+                $this->specialty->getID(),
+                $this->getMultiplier()
+            );
+        }
+
         return sprintf(
             '%s_%s_x%s',
             CargoSizeExtractor::normalizeShipType($this->getShipType()),

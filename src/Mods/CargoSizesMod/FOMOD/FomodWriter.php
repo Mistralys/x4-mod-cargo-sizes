@@ -62,7 +62,7 @@ class FomodWriter
     {
         Console::line1('Writing mod files...');
 
-        foreach(FileCollection::getInstances() as $collection) {
+        foreach(array_merge(FileCollection::getInstances(), FileCollection::getSpecialtyInstances()) as $collection) {
             $collection->writeFiles($this->zip);
         }
     }
@@ -136,6 +136,11 @@ XML;
     {
         foreach($this->images as $image)
         {
+            // Images are optional: a missing file is skipped, never an error.
+            if(!$image->exists()) {
+                continue;
+            }
+
             $this->zip->addFile($image->getImageFile()->getPath(), $image->getZIPPath());
         }
     }
@@ -168,8 +173,12 @@ XML;
         );
     }
 
+
+
     private function generateConfigSteps() : string
     {
+        // All steps are collected first, so that the "(n/total)" counter
+        // covers the category and the specialty steps together.
         $steps = array();
 
         foreach(CargoSizeExtractor::getShipTypesPretty() as $shipType)
@@ -186,31 +195,138 @@ XML;
                     continue;
                 }
 
-                $steps[] = array(
-                    'shipType' => $shipType,
-                    'shipSize' => $shipSize,
-                    'sizeShips' => $sizeShips
-                );
+                $steps[] = function(int $stepNumber, int $totalSteps) use ($shipType, $shipSize, $sizeShips) : string {
+                    return $this->generateConfigStep(
+                        $stepNumber,
+                        $totalSteps,
+                        CargoSizeExtractor::getTypeLabel($shipType).' ('.strtoupper($shipSize).')',
+                        $sizeShips,
+                        $shipType,
+                        $shipSize
+                    );
+                };
             }
+        }
+
+        foreach($this->groupSpecialtyCollections() as $specialtyCollections)
+        {
+            $steps[] = function(int $stepNumber, int $totalSteps) use ($specialtyCollections) : string {
+                return $this->generateSpecialtyStep($stepNumber, $totalSteps, $specialtyCollections);
+            };
         }
 
         $totalSteps = count($steps);
         $stepXML = array();
         $stepNumber = 1;
-        foreach($steps as $step) {
-            $stepXML[] = $this->generateConfigStep(
-                $stepNumber,
-                $totalSteps,
-                CargoSizeExtractor::getTypeLabel($step['shipType']).' ('.strtoupper($step['shipSize']).')',
-                $step['sizeShips'],
-                $step['shipType'],
-                $step['shipSize']
-            );
-
+        foreach($steps as $renderStep) {
+            $stepXML[] = $renderStep($stepNumber, $totalSteps);
             $stepNumber++;
         }
 
         return implode(PHP_EOL, $stepXML);
+    }
+
+    /**
+     * Groups the specialty collections by specialty ship.
+     *
+     * @return array<string,FileCollection[]> Collections by specialty ID.
+     */
+    private function groupSpecialtyCollections() : array
+    {
+        $groups = array();
+
+        foreach(FileCollection::getSpecialtyInstances() as $collection) {
+            $groups[$collection->getSpecialtyID()][] = $collection;
+        }
+
+        return $groups;
+    }
+
+    private const SPECIALTY_STEP_TEMPLATE = <<<'XML'
+        <installStep name="%1$s (%2$s/%3$s)">
+            <optionalFileGroups>
+                <group name="Cargo increase for %1$s" type="SelectExactlyOne">
+                    <plugins order="Explicit">
+%4$s
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+
+XML;
+
+    private const SPECIALTY_PLUGIN_DEFAULT_TEMPLATE = <<<'XML'
+                        <plugin name="Unchanged">
+                            <description>Do not change this ship.</description>
+                            %1$s
+                            <typeDescriptor><type name="Recommended" /></typeDescriptor>
+                        </plugin>
+
+XML;
+
+    private const SPECIALTY_PLUGIN_TEMPLATE = <<<'XML'
+                        <plugin name="%1$s">
+                            <description>%2$s</description>
+                            %5$s
+                            <files>
+                                <folder source="%3$s" destination="%4$s"/>
+                            </files>
+                            <typeDescriptor><type name="Optional" /></typeDescriptor>
+                        </plugin>
+
+XML;
+
+    /**
+     * Renders the install step of a single specialty ship: an exclusive
+     * choice between "Unchanged" (no files) and one option per multiplier.
+     *
+     * @param FileCollection[] $collections The collections of one specialty ship.
+     */
+    private function generateSpecialtyStep(int $stepNumber, int $totalSteps, array $collections) : string
+    {
+        $label = $collections[0]->getStepLabel();
+
+        Console::line2('Install step [%s] %s/%s', $label, $stepNumber, $totalSteps);
+
+        $specialtyID = $collections[0]->getSpecialtyID();
+
+        $plugins = array(sprintf(
+            self::SPECIALTY_PLUGIN_DEFAULT_TEMPLATE,
+            $this->registerSpecialtyImage($specialtyID, null)->render()
+        ));
+
+        foreach($this->multipliers as $multiplier) {
+            foreach($collections as $collection) {
+                if($collection->getMultiplier() !== $multiplier) {
+                    continue;
+                }
+
+                $plugins[] = sprintf(
+                    self::SPECIALTY_PLUGIN_TEMPLATE,
+                    self::escape($collection->getPluginLabel()),
+                    self::escape($collection->getPluginDescription()),
+                    self::escape($collection->getInputFolderName()),
+                    self::escape($collection->getOutputFolderName()),
+                    $this->registerSpecialtyImage($specialtyID, $multiplier)->render()
+                );
+            }
+        }
+
+        return sprintf(
+            self::SPECIALTY_STEP_TEMPLATE,
+            self::escape($label),
+            $stepNumber,
+            $totalSteps,
+            implode(PHP_EOL, $plugins)
+        );
+    }
+
+    /**
+     * Escapes dynamic text for use in XML text and double-quoted attributes.
+     */
+    private static function escape(string $text) : string
+    {
+        return htmlspecialchars($text, ENT_XML1 | ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private const CONFIG_STEP_TEMPLATE = <<<'XML'
@@ -239,7 +355,7 @@ XML;
 
         return sprintf(
             self::CONFIG_STEP_TEMPLATE,
-            CargoSizeExtractor::getTypeLabel($shipType),
+            self::escape(CargoSizeExtractor::getTypeLabel($shipType)),
             strtoupper($shipSize),
             $stepNumber,
             $totalSteps,
@@ -250,6 +366,13 @@ XML;
     private function registerPluginImage(string $shipType, string $shipSize, float|int|null $multiplier) : StepPluginImage
     {
         $image = new StepPluginImage($shipType, $shipSize, $multiplier);
+        $this->images[] = $image;
+        return $image;
+    }
+
+    private function registerSpecialtyImage(string $specialtyID, float|int|null $multiplier) : StepPluginImage
+    {
+        $image = StepPluginImage::forSpecialty($specialtyID, $multiplier);
         $this->images[] = $image;
         return $image;
     }
@@ -305,10 +428,10 @@ XML;
     {
         return sprintf(
             self::CONFIG_PLUGIN_TEMPLATE,
-            $collection->getPluginLabel(),
-            $collection->getPluginDescription(),
-            $collection->getInputFolderName(),
-            $collection->getOutputFolderName(),
+            self::escape($collection->getPluginLabel()),
+            self::escape($collection->getPluginDescription()),
+            self::escape($collection->getInputFolderName()),
+            self::escape($collection->getOutputFolderName()),
             $image->render()
         );
     }

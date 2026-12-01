@@ -18,4 +18,6 @@ class CargoSizeException extends X4Exception
     public const ERROR_INVALID_CONFIG = 178008;
     public const ERROR_INVALID_CALCULATOR_PARAMS = 178009;
     public const ERROR_PARITY_SETUP = 178010;
+    public const ERROR_SPECIALTY_SHIP_INCOMPLETE = 178011;
+    public const ERROR_SPECIALTY_STORAGE_CONFLICT = 178012;
 }

@@ -1,7 +1,7 @@
 # Public API Reference
 
-> **Version:** 1.9
-> **Last Updated:** November 22, 2026
+> **Version:** 1.14
+> **Last Updated:** December 1, 2026
 > **Purpose:** Complete public API signatures (NO implementations)
 
 ---
@@ -112,7 +112,11 @@ const ERROR_FILE_WRITE = 178007;
 const ERROR_INVALID_CONFIG = 178008;
 const ERROR_INVALID_CALCULATOR_PARAMS = 178009;
 const ERROR_PARITY_SETUP = 178010; // Baseline or build output missing, unknown option, refused overwrite
+const ERROR_SPECIALTY_SHIP_INCOMPLETE = 178011; // Configured specialty ship is present but unusable (no cargo connection/macro, its macro is an XML alias, or no ship label)
+const ERROR_SPECIALTY_STORAGE_CONFLICT = 178012; // A present specialty ship's storage is missing, ambiguous or shared with another macro
 ```
+
+Every `ERROR_*` value MUST be unique and at least 178001; `CargoSizeExceptionTest` enforces this. 178013 and 178014 are reserved by the pending static ship review report plan (`ERROR_REPORT_TEMPLATE`, `ERROR_REPORT_DATA`), so the next free code for other features is 178015.
 
 ---
 
@@ -141,6 +145,36 @@ public function getTypes() : array;
 
 /** @return string[] */
 public function getTypeNames() : array;
+
+/**
+ * Ordered specialty ships from the `specialtyShips` section. Empty when the
+ * section is empty or absent. Rejects (ERROR_INVALID_CONFIG) malformed entries,
+ * duplicate IDs or macros, IDs equal to a type key or `aio`, and a non-list section.
+ * @return SpecialtyShip[]
+ */
+public function getSpecialtyShips() : array;
+```
+
+---
+
+### SpecialtyShip
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
+**File:** [src/Mods/CargoSizesMod/SpecialtyShip.php](../../../src/Mods/CargoSizesMod/SpecialtyShip.php)
+
+Immutable value object for one entry of `specialtyShips` in `config/ship-types.json`. The ID is explicit and never inferred from the label; the macro is matched exactly.
+
+```php
+public const string ID_PATTERN = '/\A[a-z0-9]+(-[a-z0-9]+)*\z/';
+public const string MACRO_PATTERN = '/\A[a-z0-9]+(_[a-z0-9]+)*\z/';
+
+/** @throws CargoSizeException (ERROR_INVALID_CONFIG) on an invalid ID, empty label or invalid macro */
+public function __construct(string $id, string $label, string $macroName);
+
+public function getID() : string;
+public function getLabel() : string;
+public function getMacroName() : string;
+public function matchesMacro(string $macroName) : bool; // exact comparison
 ```
 
 ---
@@ -155,7 +189,17 @@ public function getTypeNames() : array;
 #### Public Methods
 
 ```php
-public static function build(): void
+public static function build(): void // exits with resolveExitCode() when the build failed
+```
+
+```php
+// Maps a build result to a process exit code: `ExitCodes::OK` on success, `ExitCodes::FAILED` on failure
+public static function resolveExitCode(bool $buildSucceeded): int
+```
+
+```php
+// Runs the extraction closure; a BaseException is displayed via UserInterface::displayException() and yields false
+public static function executeBuild(\Closure $extraction): bool
 ```
 
 ```php
@@ -170,6 +214,21 @@ public static function captureBaseline(?object $event = null): void
 
 ```php
 public static function getConfig(): BuildConfig
+```
+
+---
+
+### ExitCodes
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
+**File:** [src/Mods/CargoSizesMod/Build/ExitCodes.php](../../../src/Mods/CargoSizesMod/Build/ExitCodes.php)
+
+The single source for all Composer command exit codes. The literal values are part of the build contract and are pinned by `BuildExitCodeTest`.
+
+```php
+public const int OK = 0;      // The command succeeded
+public const int FAILED = 1;  // The command ran, but the build or comparison failed
+public const int ERROR = 2;   // The command could not run (for example invalid options)
 ```
 
 ---
@@ -216,15 +275,16 @@ Structured outcome of a comparison. Entry names have the form `<zip key>: <entry
 
 ```php
 public function isParity() : bool;
-public function getVerdict() : string;   // 'PARITY PASS' | 'PARITY FAIL: <n> differing, <m> missing, <k> unexpected'
+public function getVerdict() : string;   // 'PARITY PASS' | 'PARITY FAIL: <n> differing, <m> missing, <a> added, <k> unexpected'
 public function getDifferenceLines() : array;
 public function getMatching() : array;
 public function getDiffering() : array;
 public function getMissing() : array;
-public function getUnexpected() : array;
+public function getAdded() : array;        // entries only in the build, inside a baseline zip
+public function getUnexpected() : array;  // whole zips or files only in the build
 public function getAllowedDifferences() : array;
 public function toArray() : array;
-// plus addMatching(), addDiffering(), addMissing(), addUnexpected(), addAllowedDifference()
+// plus addMatching(), addDiffering(), addMissing(), addAdded(), addUnexpected(), addAllowedDifference()
 ```
 
 ---
@@ -273,16 +333,13 @@ public function capture(bool $force) : string;
 **Namespace:** `Mistralys\X4\Mods\CargoSizesMod`
 **Files:** [BaselineCommand.php](../../../src/Mods/CargoSizesMod/Build/BaselineCommand.php), [BaselineCommandResult.php](../../../src/Mods/CargoSizesMod/Build/BaselineCommandResult.php)
 
-Logic behind the Composer commands. Never prompts; the first output line is the verdict or error; exit codes are fixed (0 pass, 1 differences, 2 usage or setup error).
+Logic behind the Composer commands. Never prompts; the first output line is the verdict or error; exit codes are fixed and come from `ExitCodes` (0 `OK` pass, 1 `FAILED` differences, 2 `ERROR` usage or setup error).
 
 ```php
 BaselineCommand::compare(array $arguments, ?string $buildDir = null) : BaselineCommandResult;
 BaselineCommand::capture(array $arguments, callable $build, ?string $buildDir = null) : BaselineCommandResult;
 BaselineCommand::getUsageLines() : array;
 
-public const int EXIT_OK = 0;
-public const int EXIT_DIFFERENCES = 1;
-public const int EXIT_ERROR = 2;
 public function getExitCode() : int;
 public function getLines() : array;
 public function getVerdict() : string;
@@ -339,7 +396,7 @@ public function getExampleShip(string $shipType, string $shipSize): string
 
 ### CargoSizeExtractor
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
 **File:** [src/Mods/CargoSizesMod/Build/CargoSizeExtractor.php](../../../src/Mods/CargoSizesMod/Build/CargoSizeExtractor.php)
 
 #### Constants
@@ -350,6 +407,8 @@ public const string SHIP_TYPE_STORAGE = 'storage';
 public const string SHIP_TYPE_MINER = 'miner';
 public const string SHIP_TYPE_AUXILIARY = 'resupplier';
 public const string SHIP_TYPE_CARRIER = 'carrier';
+public const string SHIP_TYPE_SPECIALTY = 'specialty'; // Ship type of specialty results; deliberately NOT a key of SHIP_TYPES
+public const string SPECIALTY_TYPE_LABEL = 'Specialty ships'; // Type label returned for specialty results
 public const string HOMEPAGE_URL = 'https://github.com/Mistralys/x4-mod-cargo-sizes';
 public const string MOD_PREFIX = 'cargo-size';
 public const string AUTHOR_NAME = 'AeonsOfTime';
@@ -358,6 +417,10 @@ public const string SHIP_TYPES = array(...);
 ```
 
 #### Public Methods
+
+```php
+public function setShipTypeConfig(ShipTypeConfig $config): self // overrides the global ship type config (tests, custom builds)
+```
 
 ```php
 public function __construct(FolderInfo $extractedDataFolder, FolderInfo $outputFolder, BuildConfig $buildConfig)
@@ -379,7 +442,7 @@ public static function getShipTypesPretty(): array // Returns string[]
 
 ### Console
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
 **File:** [src/Mods/CargoSizesMod/Build/Console.php](../../../src/Mods/CargoSizesMod/Build/Console.php)
 
 #### Public Methods
@@ -408,7 +471,7 @@ public static function nl(): void
 
 ### ContentXMLRenderer
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
 **File:** [src/Mods/CargoSizesMod/Build/ContentXMLRenderer.php](../../../src/Mods/CargoSizesMod/Build/ContentXMLRenderer.php)
 
 #### Public Methods
@@ -426,11 +489,15 @@ public function __construct(
 public function render(): string
 ```
 
+#### Escaping
+
+All dynamic attribute values (name, description, per-language texts, dependency id and name) go through a private `escape()`, which is `htmlspecialchars($text, ENT_XML1 | ENT_COMPAT, 'UTF-8')`. Attributes are double-quoted, so single quotes stay literal, and non-ASCII text is emitted as UTF-8 without entity encoding. Any new dynamic attribute MUST use `escape()` and double quotes.
+
 ---
 
 ### ShipResult
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
 **File:** [src/Mods/CargoSizesMod/Build/ShipResult.php](../../../src/Mods/CargoSizesMod/Build/ShipResult.php)
 
 #### Public Methods
@@ -440,9 +507,20 @@ public function __construct(
     string $shipLabel, 
     string $shipType, 
     ShipXMLFile $xmlFile, 
-    CargoXMLFile $cargoXMLFile
+    CargoXMLFile $cargoXMLFile,
+    ?SpecialtyShip $specialty = null
 )
 ```
+
+When `$specialty` is given, the ship type is forced to `CargoSizeExtractor::SHIP_TYPE_SPECIALTY`, regardless of the `$shipType` argument.
+
+```php
+public function getSpecialtyID(): ?string   // null for an ordinary category ship
+public function isSpecialty(): bool
+public function getSpecialty(): ?SpecialtyShip
+```
+
+**Specialty contract:** A specialty result is identified by `getSpecialtyID()`, never by a role. `getShipType()` returns `SHIP_TYPE_SPECIALTY`, which is intentionally NOT a key of `CargoSizeExtractor::SHIP_TYPES`, so specialties are not emitted by the category output loop. `getTypeLabel()` returns the specialty label instead of `Unknown`. Code that looks up `SHIP_TYPES[$result->getShipType()]` must check `isSpecialty()` first.
 
 ```php
 public function getShipXMLFile(): ShipXMLFile
@@ -496,7 +574,7 @@ public function calculateCargoValue(float|int $multiplier): int
 
 ### Translation
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod`  
 **File:** [src/Mods/CargoSizesMod/Build/Translation.php](../../../src/Mods/CargoSizesMod/Build/Translation.php)
 
 #### Constants
@@ -617,6 +695,35 @@ public function getAllByName(string $name): array // Returns DOMElement[]
 
 ---
 
+### SpecialtyStorageValidator
+
+**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\Build`  
+**File:** [src/Mods/CargoSizesMod/Build/SpecialtyStorageValidator.php](../../../src/Mods/CargoSizesMod/Build/SpecialtyStorageValidator.php)
+
+Checks that each present specialty ship owns its storage exclusively. Pure data in, no output; run by `CargoSizeExtractor::extract()` before `writeFiles()`.
+
+```php
+/**
+ * @param ShipXMLFile[] $ships All discovered ship macros, whatever their role
+ * @param array<string,string|null> $storageAliases Storage macro name => alias target (or null)
+ * @param SpecialtyShip[] $specialties
+ */
+public function __construct(array $ships, array $storageAliases, array $specialties)
+
+/** @throws CargoSizeException ERROR_SPECIALTY_STORAGE_CONFLICT, listing every conflict */
+public function validate(): void
+
+/** @return array<int,array{alias:string,specialtyID:string,specialtyMacro:string}> Alias macros owned by a specialty */
+public function getOwnedAliases(): array
+
+/** @return string[] Missing/cyclic alias target warnings */
+public function getWarnings(): array
+```
+
+`DiagnosticsLogger` gained `logOwnedAlias(string $aliasMacro, string $specialtyID, string $specialtyMacro)`, `addAliasWarning(string $warning)`, `getOwnedAliases()` and `getAliasWarnings()`; the report lists them in a "Specialty alias ownership" section.
+
+---
+
 ### ShipXMLFile
 
 **Namespace:** `Mistralys\X4\Mods\CargoSizesMod\XML`  
@@ -646,6 +753,10 @@ public function resolveShipLabel(): ?string
 
 ```php
 public function getConnections(): array // Returns DOMElement[]
+```
+
+```php
+public function getStorageMacroRefs(): array // Returns string[]: macro refs of all con_storage* connections, in document order
 ```
 
 ```php
@@ -1423,7 +1534,7 @@ public function __construct(string $macroName, AdjustedAccelerationFactors $acce
 
 ### FileCollection
 
-**Namespace:** `Mistralys\X4\Mods\CargoSizesMod\FOMOD`  
+**Namespace:** `Misc\Mods\CargoSizesMod\FOMOD` (differs from `FomodWriter` and `StepPluginImage`, which are in `Mistralys\X4\Mods\CargoSizesMod\FOMOD`)  
 **File:** [src/Mods/CargoSizesMod/FOMOD/FileCollection.php](../../../src/Mods/CargoSizesMod/FOMOD/FileCollection.php)
 
 #### Properties
@@ -1433,8 +1544,18 @@ public private(set) string $shipType;
 public private(set) string $shipSize;
 public private(set) int|float $multiplier;
 public private(set) string $id;
+public private(set) ?SpecialtyShip $specialty; // null for category collections
 private static ?BuildConfig $buildConfig = null;
 ```
+
+#### ID and folder naming schemes
+
+Two schemes coexist on purpose:
+
+- **ID** (`getID()`, via the private `normalizeMultiplierForID()`): the decimal point becomes an underscore, e.g. `trans-l-1_5`, `specialty-{id}-l-1_5`. Used for FOMOD IDs and collection lookup.
+- **Input folder name** (`getInputFolderName()`): the multiplier is kept as is, e.g. `trans_l_x1.5`, `specialty-{id}_x1.5`.
+
+Both keep `1.5` and `15` from colliding. They stay separate because unifying them would rename FOMOD folders and change ZIP content (flagged by the parity check) with no functional gain; the folder scheme is documented by an inline comment in `getInputFolderName()`.
 
 #### Public Methods
 
@@ -1447,7 +1568,23 @@ public static function setConfig(BuildConfig $config): void
 ```
 
 ```php
-public static function getInstances(): array // Returns FileCollection[]
+public static function getInstances(): array // Returns the category FileCollection[] (no specialty ships)
+```
+
+```php
+public static function getSpecialtyInstances(): array // Returns the specialty FileCollection[], sorted by ship label
+```
+
+```php
+public static function createSpecialty(SpecialtyShip $specialty, string $size, float|int $multiplier): self // IDs use "_" for the decimal point, so 1.5 and 15 never collide
+```
+
+```php
+public function isSpecialty(): bool
+```
+
+```php
+public function getSpecialtyID(): string // Empty for category collections
 ```
 
 ```php
@@ -1534,6 +1671,11 @@ public function getDescription(): Translation
 
 ```php
 public function __construct(string $shipType, string $shipSize, float|int|null $multiplier)
+```
+
+```php
+// Specialty image: specialty-{id}.jpg or specialty-{id}-x{multiplier}.jpg
+public static function forSpecialty(string $specialtyID, float|int|null $multiplier): self
 ```
 
 ```php
@@ -1654,6 +1796,11 @@ public function generate(): void
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.14 | Dec 1, 2026 | Documented the `ContentXMLRenderer` escaping convention and the `ExitCodes` class; corrected the namespaces of `CargoSizeExtractor`, `Console`, `ContentXMLRenderer`, `ShipResult` and `Translation`; recorded that `CargoSizeBuildTools::executeBuild()` was added on Dec 1, 2026 (specialty rework-1). |
+| 1.13 | Dec 1, 2026 | Documented `SHIP_TYPE_SPECIALTY`, `SPECIALTY_TYPE_LABEL` and the `FileCollection` ID versus folder-name schemes. |
+| 1.12 | Nov 30, 2026 | Added `SpecialtyStorageValidator`, `ShipXMLFile::getStorageMacroRefs()`, `DiagnosticsLogger` alias ownership methods and error 178012. |
+| 1.11 | Nov 30, 2026 | Added `SpecialtyShip` and `ShipTypeConfig::getSpecialtyShips()`. |
+| 1.10 | Nov 30, 2026 | Added `CargoSizeBuildTools::resolveExitCode()` and exit codes; `build()` exits nonzero on failure. |
 | 1.9 | Nov 22, 2026 | Added `BuildParityComparator`, `BuildParityResult`, `BaselineOptions`, `BaselineCapture`, `BaselineCommand`, `BaselineCommandResult`; `CargoSizeBuildTools::compareBaseline()` and `captureBaseline()`; `CargoSizeException::ERROR_PARITY_SETUP`; `ShipTypeConfig` rejects an empty `types` section. |
 | 1.8 | Nov 22, 2026 | Added `ShipTypeConfig` (shared ship type definitions and `SIZES` constant). |
 | 1.7 | Jun 14, 2026 | Added `CLAYTRONICS_VOLUME` private constant (24 m³) to `ReleaseNotesGenerator`; extended `formatComparisonTable()` header and rows with a fifth "Claytronics" column (units that fit in adjusted cargo); changed `"trans-l"` example ship in `config/build-config.json` from "Shuyaku Sentinel" to "Shuyaku Vanguard". |

@@ -201,7 +201,7 @@ class BuildParityComparator
         foreach($buildEntries as $name => $unused)
         {
             if(!isset($baselineEntries[$name])) {
-                $result->addUnexpected($key.': '.$name);
+                $result->addAdded($key.': '.$name);
             }
         }
     }

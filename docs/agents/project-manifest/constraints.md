@@ -1,7 +1,7 @@
 # Project Constraints & Rules
 
-> **Version:** 1.7
-> **Last Updated:** November 22, 2026
+> **Version:** 1.13
+> **Last Updated:** December 1, 2026
 > **Purpose:** Non-negotiable rules, conventions, and coding standards
 
 ---
@@ -191,6 +191,21 @@ throw new CargoSizeException(
 - `178001-178099` - CargoSizesMod errors
 - Codes MUST be constants in CargoSizeException
 
+#### Error Code Registry
+
+Allocated codes are the `ERROR_*` constants in `CargoSizeException` (178001-178012, guarded by `CargoSizeExceptionTest`). Codes reserved by pending plans:
+
+| Code | Constant | Reserved by plan | Status |
+|------|----------|------------------|--------|
+| 178013 | `ERROR_REPORT_TEMPLATE` | `2026-11-22-static-ship-review-report` | pending |
+| 178014 | `ERROR_REPORT_DATA` | `2026-11-22-static-ship-review-report` | pending |
+
+**Next free code:** 178015
+
+**Rules:**
+- A plan that allocates a code MUST take the next free code from this registry and add a reservation row.
+- Implementing the code MUST delete its row and update the next free code in the same change.
+
 ---
 
 ### 8. No eval() or Dynamic Code Execution
@@ -277,9 +292,12 @@ public function isIncrease(): bool { }
 
 ```php
 const SHIP_TYPE_TRANSPORT = 'trans';
+const SHIP_TYPE_SPECIALTY = 'specialty'; // Deliberately NOT a key of CargoSizeExtractor::SHIP_TYPES
 const ERROR_UNHANDLED_SHIP_TYPE = 178001;
 const KEY_MULTIPLIERS = 'cargo-multipliers';
 ```
+
+`SHIP_TYPE_SPECIALTY` marks specialty ship results only. It is deliberately absent from `SHIP_TYPES` so the category output loop never emits specialties; check `ShipResult::isSpecialty()` before looking up `SHIP_TYPES`.
 
 ---
 
@@ -523,11 +541,11 @@ public function getPositions(): array
 ```
 tests/
 ├── bootstrap.php
-└── CargoSizesModTests/
-    ├── AccelerationAdjustmentTest.php
-    ├── AccelerationOverrideTest.php
-    └── PhysicsCalculatorTest.php
+├── CargoSizesModTests/
+└── files/
 ```
+
+[file-tree.md](file-tree.md) → "Tests (tests/)" is the authoritative list of test classes and fixtures.
 
 ---
 
@@ -809,15 +827,25 @@ The file `config/build-config.json` contains the following top-level keys:
 
 ### 5. Ship Type Filtering Rules
 
-**RULE:** Ship type metadata (labels, macro keywords), keyword aliases (such as `scavenger` and `terraformer`) and sizes are defined in `config/ship-types.json` and MUST NOT be hardcoded in PHP.
+**RULE:** Ship type metadata (labels, macro keywords), keyword aliases (such as `scavenger` and `terraformer`), exact-macro aliases (`macroAliases`) and sizes are defined in `config/ship-types.json` and MUST NOT be hardcoded in PHP.
 
 **RULE:** Each ship type MUST declare an explicit `primaryKeyword` (one of its `macroKeywords`) in `config/ship-types.json`. Keyword aliases resolve to the primary keyword of their target type. Ship sizes are the closed constant `ShipTypeConfig::SIZES`.
 
-**RULE:** Keyword aliases MUST be checked before the standard keywords. `CargoSizeExtractor::resolveShipType()` delegates to `ShipTypeConfig::resolveMacroKeyword()`, and `ShipDataService` to `ShipTypeConfig::resolveType()`.
+**RULE:** Exact-macro aliases (`macroAliases`, full ship macro name => type) MUST be checked first, then keyword aliases, then the standard keywords. A macro alias key MUST match `SpecialtyShip::MACRO_PATTERN` and target a defined type, otherwise `ERROR_INVALID_CONFIG` is thrown. Use a macro alias only when no macro name part is unique to the ship. `CargoSizeExtractor::resolveShipType()` delegates to `ShipTypeConfig::resolveMacroKeyword()`, and `ShipDataService` to `ShipTypeConfig::resolveType()`.
 
 **RULE:** Pure alias macros (XML `<macro>` element has a non-empty `alias=` attribute) MUST be skipped during `analyzeShipMacro()`. They have no `<physics>` element and inherit their values from the referenced macro.
 
 **RULE:** `config/ship-types.json` MUST define at least one ship type. `ShipTypeConfig` rejects an empty `types` section with `CargoSizeException::ERROR_INVALID_CONFIG`. Keyword matching is case-sensitive (X4 macro names are lowercase).
+
+**RULE:** Individually selectable specialty ships are defined in the ordered `specialtyShips` list of `config/ship-types.json` (`id`, `label`, exact `macro`) and loaded as `SpecialtyShip` objects via `ShipTypeConfig::getSpecialtyShips()`. IDs are explicit (never inferred from labels), must match `/^[a-z0-9]+(-[a-z0-9]+)*$/`, and MUST NOT equal a ship type key or `aio`. IDs and macros MUST be unique. Violations throw `CargoSizeException::ERROR_INVALID_CONFIG`. An empty or absent section is valid. Specialty macros are matched exactly and MUST NOT be broadened to a category.
+
+**RULE:** During extraction, `CargoSizeExtractor::analyzeShipMacro()` matches the exact specialty macro BEFORE broad-role resolution, so a specialty is recognized even when its keyword (e.g. expeditionary) is not a supported role, and an unrelated ship sharing that keyword is not. A specialty result is a `ShipResult` with a non-null `getSpecialtyID()` and ship type `CargoSizeExtractor::SHIP_TYPE_SPECIALTY`; that value MUST NOT be added to `SHIP_TYPES`. Role-only lookups MUST check `ShipResult::isSpecialty()` first.
+
+**RULE:** A configured specialty ship absent from the data set logs a warning and produces no result (no step, no ZIP). A configured ship that is present but unusable (no cargo connection, no cargo macro, its macro is an XML alias, or it has no ship label) throws `CargoSizeException::ERROR_SPECIALTY_SHIP_INCOMPLETE` (178011). Pure alias macros stay skipped, including aliases of a specialty macro.
+
+**RULE:** Before `writeFiles()` (which deletes the versioned build folder), `CargoSizeExtractor::extract()` MUST run `SpecialtyStorageValidator` over every discovered ship macro (including unsupported roles) and the storage alias map. A present specialty MUST own its storage exclusively; otherwise `CargoSizeException::ERROR_SPECIALTY_STORAGE_CONFLICT` (178012) is thrown and no output is touched. It fails when the specialty has no `con_storage*` connection, has several (ambiguous), or when another ship macro, a second `con_storage*` connection of another ship, a transitive storage alias, or a storage macro aliasing the specialty storage resolves to the same storage. Patching shared storage and cloning storage are not supported.
+
+**RULE (alias ownership):** A ship alias chain that resolves to the specialty macro is owned by the specialty: it is NOT an error, is reported in the console and `physics-diagnostics.txt`, and MUST NOT be emitted separately. A missing or cyclic alias target (ship or storage) only produces a warning naming the macro.
 
 ### 6. Line Endings
 
@@ -977,6 +1005,12 @@ Before committing new code, verify:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.13 | Dec 1, 2026 | Documented exact-macro aliases (`macroAliases`) and their precedence. |
+| 1.12 | Dec 1, 2026 | Added the Error Code Registry; replaced the stale test tree with a pointer to `file-tree.md`. |
+| 1.11 | Dec 1, 2026 | Added `SHIP_TYPE_SPECIALTY` to the constant naming examples. |
+| 1.10 | Nov 30, 2026 | Added specialty storage exclusivity and alias ownership rules (error 178012) |
+| 1.9 | Nov 30, 2026 | Added specialty discovery and `ShipResult` specialty contract rules (error 178011) |
+| 1.8 | Nov 30, 2026 | Added specialty ship configuration rules (`specialtyShips`, `SpecialtyShip`) |
 | 1.7 | Nov 22, 2026 | Added line ending rules (CRLF working tree, `.gitattributes`, generated-file exception) and the empty-`types` validation rule |
 | 1.6 | Nov 22, 2026 | Ship type metadata, keyword aliases and sizes moved to `config/ship-types.json` (`ShipTypeConfig`); rules in section 5 replaced |
 | 1.5 | Jun 12, 2026 | Added Ship Type Filtering Rules (scavenger→transport, terraformer→miner, alias macro skip) |

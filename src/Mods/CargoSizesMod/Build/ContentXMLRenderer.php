@@ -42,14 +42,23 @@ XML;
         return sprintf(
             self::XML_TEMPLATE,
             $this->modID,
-            $this->name->getInvariant(),
-            $this->description->getInvariant(),
+            self::escape($this->name->getInvariant()),
+            self::escape($this->description->getInvariant()),
             ModInfo::MOD_AUTHOR,
             str_replace('.', '', ModInfo::getVersion()),
             date('Y-m-d'),
             $this->renderTranslations(),
             $this->renderDependencies()
         );
+    }
+
+    /**
+     * Escapes dynamic text (such as a specialty ship's label) for use
+     * in an XML attribute value.
+     */
+    private static function escape(string $text) : string
+    {
+        return htmlspecialchars($text, ENT_XML1 | ENT_COMPAT, 'UTF-8');
     }
 
     private function renderTranslations() : string
@@ -61,8 +70,8 @@ XML;
             $translations[] = sprintf(
                 '<text language="%d" name="%s" description="%s" author="%s" />',
                 $langID,
-                $this->name->getByLanguageID($langID),
-                $this->description->getByLanguageID($langID),
+                self::escape($this->name->getByLanguageID($langID)),
+                self::escape($this->description->getByLanguageID($langID)),
                 ModInfo::MOD_AUTHOR
             );
         }
@@ -82,8 +91,8 @@ XML;
 
             $dependencies[] = sprintf(
                 '<dependency id="%s" optional="true" name="%s"/>',
-                $dataFolder->getID(),
-                $dataFolder->getLabel()
+                self::escape($dataFolder->getID()),
+                self::escape($dataFolder->getLabel())
             );
         }
 

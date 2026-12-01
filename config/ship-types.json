@@ -23,6 +23,23 @@
   },
   "keywordAliases": {
     "scavenger": "transport",
-    "terraformer": "mining"
-  }
+    "terraformer": "mining",
+    "scrapper": "transport",
+    "tugboat": "transport"
+  },
+  "macroAliases": {
+    "ship_arg_m_bomber_02_a_macro": "transport"
+  },
+  "specialtyShips": [
+    {
+      "id": "hyperion",
+      "label": "Hyperion",
+      "macro": "ship_par_l_expeditionary_01_a_macro"
+    },
+    {
+      "id": "astrid",
+      "label": "Astrid",
+      "macro": "ship_gen_m_yacht_01_a_macro"
+    }
+  ]
 }

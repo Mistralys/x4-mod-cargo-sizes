@@ -1,7 +1,7 @@
 # Project File Tree
 
-> **Version:** 1.5  
-> **Last Updated:** November 22, 2026  
+> **Version:** 1.8  
+> **Last Updated:** December 1, 2026  
 > **Purpose:** Complete directory structure for navigation and file location
 
 ---
@@ -56,11 +56,13 @@ CargoSizesMod/
 │   │   ├── BasePlugin.php          # Abstract plugin base
 │   │   ├── PluginInterface.php     # Plugin contract
 │   │   └── PluginLoader.php        # Plugin discovery/execution
+│   ├── SpecialtyStorageValidator.php # Specialty storage exclusivity and alias ownership validation
 │   ├── BaselineCapture.php         # Snapshots the build output as a parity baseline
 │   ├── BaselineCommand.php         # Logic of the build:baseline / build:parity commands
 │   ├── BaselineCommandResult.php   # Exit code and output lines of a command
 │   ├── BaselineOptions.php         # --baseline / --force option parser
 │   ├── BuildConfig.php             # Build configuration loader
+│   ├── ExitCodes.php               # Shared exit codes: OK 0, FAILED 1, ERROR 2
 │   ├── BuildParityComparator.php   # CRC-based comparison of a build against a baseline
 │   ├── BuildParityResult.php       # Structured comparison result
 │   ├── CargoSizeBuildTools.php     # Main build orchestrator (Composer entry point)
@@ -71,9 +73,9 @@ CargoSizesMod/
 │   └── Translation.php             # Translation key manager
 │
 ├── FOMOD/                          # FOMOD installer generation
-│   ├── FileCollection.php          # Groups files by type/size/multiplier
+│   ├── FileCollection.php          # Groups files by type/size/multiplier or specialty ship
 │   ├── FomodWriter.php             # Main FOMOD generator
-│   └── StepPluginImage.php         # Installer image manager
+│   └── StepPluginImage.php         # Installer image manager (category and specialty images)
 │
 ├── Output/                         # Output file generation
 │   ├── Physics/                    # Physics value adjustments
@@ -117,7 +119,8 @@ CargoSizesMod/
 │
 ├── CargoSizeException.php          # Custom exception class
 ├── ModInfo.php                     # Mod metadata (name, version, URLs)
-└── ShipTypeConfig.php              # Shared ship type definitions (reads config/ship-types.json)
+├── ShipTypeConfig.php              # Shared ship type definitions and specialty ships (reads config/ship-types.json)
+└── SpecialtyShip.php               # Value object for one specialty ship (id, label, exact macro)
 ```
 
 ---
@@ -129,7 +132,7 @@ config/
 ├── custom-builds/                  # Custom build configurations
 │   └── irukandji.json              # Example custom build
 ├── build-config.json               # Main build configuration
-├── ship-types.json                 # Shared ship type definitions and keyword aliases
+├── ship-types.json                 # Shared ship type definitions, keyword and macro aliases and specialty ships
 └── translations.json               # Translation overrides
 ```
 
@@ -240,11 +243,20 @@ tests/
     ├── AccelerationOverrideTest.php    # Tests for AccelerationOverrideDef XML output
     ├── AliasSkipMessageTest.php        # Pins the ASCII-only alias skip console message
     ├── BuildBaselineCommandTest.php    # Option parser, exit codes and baseline capture
+    ├── BuildExitCodeTest.php           # Build result to process exit code mapping
     ├── BuildParityComparatorTest.php   # Comparator on synthetic zips
+    ├── CargoConnectionResolutionTest.php # Cargo connection resolution of specialty ship macros
+    ├── CargoSizeExceptionTest.php      # Error code registry: unique values, all >= 178001
+    ├── ContentXMLRendererTest.php      # content.xml DLC dependency rendering and attribute escaping
     ├── ExampleShipSelectionTest.php    # Example ship selection
+    ├── OverrideFileIDTest.php          # Override file ID handling
     ├── PhysicsCalculatorTest.php       # Tests for PhysicsCalculator mass ratio calculations
     ├── ShipTypeConfigTest.php          # Shared ship type config and its validation
-    └── ShipTypeResolutionTest.php      # Ship type resolution in the extractor
+    ├── ShipTypeResolutionTest.php      # Ship type resolution in the extractor
+    ├── SpecialtyExtractionTest.php     # Specialty ship extraction
+    ├── SpecialtyFomodTest.php          # Specialty FOMOD steps, collection IDs, numbering, escaping
+    ├── SpecialtyPackagingTest.php      # Specialty routing into standalone and AIO ZIPs (inspects written archives)
+    └── SpecialtyStorageSafetyTest.php  # Specialty shared-storage validation
 
 tests/files/ship-types/             # One fixture per ShipTypeConfig failure mode
 ├── empty-aliases.json              # Valid: no keyword aliases
@@ -252,6 +264,7 @@ tests/files/ship-types/             # One fixture per ShipTypeConfig failure mod
 ├── missing-label.json              # Invalid: type without label
 └── non-string-alias-target.json    # Invalid: alias target is not a string
     (plus extra-alias, invalid-alias-target, invalid-primary-keyword, malformed, no-macro-keywords)
+    (plus specialty-*.json: valid, two-entry, empty and invalid specialtyShips configurations)
 ```
 
 ---
@@ -272,7 +285,9 @@ See [tech-stack.md](tech-stack.md) for complete dependency list.
 ### Need to...
 
 **Add a new ship type?**
-→ Modify `src/Mods/CargoSizesMod/Build/CargoSizeExtractor.php`
+→ Edit `config/ship-types.json` (role types, keyword aliases, `macroAliases` and `specialtyShips`)
+→ See `src/Mods/CargoSizesMod/ShipTypeConfig.php` (loader and validation) and `src/Mods/CargoSizesMod/SpecialtyShip.php` (named specialty ship)
+→ Named ships: see `docs/building.md`
 
 **Change cargo multipliers?**
 → Edit `config/build-config.json`
@@ -312,19 +327,19 @@ See [tech-stack.md](tech-stack.md) for complete dependency list.
 
 | Category | Count | Notes |
 |----------|-------|-------|
-| **Source Files** | 40 | All PHP files in src/ (post-refactoring) |
-| **Build System** | 7 | Main build orchestration |
+| **Source Files** | 57 | All PHP files in src/ |
+| **Mod Root** | 4 | `CargoSizeException`, `ModInfo`, `ShipTypeConfig`, `SpecialtyShip` (plus `src/functions.php`) |
+| **Build System** | 15 | Main build orchestration (excluding plugins) |
 | **XML Processing** | 14 | XML file wrappers and value objects |
-| **Output Generation** | 12 | Override files and definitions |
-| **References** | 3 | Documentation generators |
+| **Output Generation** | 12 | Override files, definitions and physics |
+| **References** | 4 | Documentation generators |
 | **FOMOD** | 3 | Installer generation |
 | **Plugins** | 4 | Build plugin system |
-| **Config Files** | 3 | JSON configuration |
-| **Batch Scripts** | 9 | Game data extraction |
-| **Documentation** | 6+ | Markdown docs + this manifest |
-| **Test Files** | 3 | CLI PHPUnit test classes |
+| **Config Files** | 3 | JSON configuration (plus `config/custom-builds/`) |
+| **Documentation** | 4 | Markdown docs in `docs/` (plus this manifest) |
+| **Test Classes** | 18 | PHPUnit test classes in `tests/CargoSizesModTests/` |
 
-**Total Source Classes:** 40 PHP files (9 tier-based/adjusted-values files removed in v4.0 refactoring)
+**Total Source Classes:** 57 PHP files (9 tier-based/adjusted-values files removed in v4.0 refactoring)
 
 ---
 
@@ -373,6 +388,9 @@ Mistralys\X4\                       # Global namespace
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.8 | Dec 1, 2026 | Corrected the ship type quick finder, listed `CargoConnectionResolutionTest.php`, recounted the File Count Summary from the file tree. |
+| 1.7 | Nov 30, 2026 | Added `SpecialtyStorageValidator.php`, its test and fixtures. |
+| 1.6 | Nov 30, 2026 | Added `SpecialtyShip.php`, the specialty ship fixtures and `BuildExitCodeTest.php`. |
 | 1.5 | Nov 22, 2026 | Added `.gitattributes`, the parity/baseline classes in `Build/`, the new test files and the ship type fixtures. |
 | 1.4 | Nov 22, 2026 | Added `config/ship-types.json` and `ShipTypeConfig.php`. |
 | 1.3 | Feb 19, 2026 | Added tests/ section; removed stale Jerk/ entries and obsolete Physics/ files (AdjustedDrag, AdjustedInertia, PhysicsOverrideDef); updated Output/ to reflect post-refactoring structure (DiagnosticsLogger, AdjustedValues* location, PhysicsCalculator); updated file count |

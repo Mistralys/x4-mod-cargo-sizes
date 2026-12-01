@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<macros>
+  <macro name="ship_par_l_noconn_01_a_macro" class="ship_l">
+    <component ref="ship_par_l_noconn_01_a" />
+  </macro>
+</macros>

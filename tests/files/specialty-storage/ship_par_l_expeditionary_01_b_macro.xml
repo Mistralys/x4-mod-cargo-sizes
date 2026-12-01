@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<macros>
+  <macro name="ship_par_l_expeditionary_01_b_macro" class="ship_l" alias="ship_par_l_expeditionary_01_a_macro">
+    <component ref="ship_par_l_expeditionary_01_b" />
+  </macro>
+</macros>
